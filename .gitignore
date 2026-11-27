@@ -1,0 +1,36 @@
+# Local files (see README.md). Back up original/ and keys/, the rest can be recreated.
+/original/*
+/keys/*
+!/original/.gitkeep
+!/keys/.gitkeep
+
+# The per-game folders stay in git as empty placeholders (.gitkeep), build/ and work/ keep their CACHEDIR.TAG.
+/cdn-mirror/*/*
+!/cdn-mirror/*/.gitkeep
+
+/build/*/*
+!/build/*/.gitkeep
+!/build/CACHEDIR.TAG
+
+/work/*/*
+!/work/*/.gitkeep
+!/work/CACHEDIR.TAG
+
+# Python tools
+__pycache__/
+/.venv/
+
+# Rust
+server/target/
+server/.cargo-home/
+
+# Saves (for the test server) and server logs
+*.save.json
+*.save.tmp
+*.log
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Working notes, not shared
+/PLAN.md
