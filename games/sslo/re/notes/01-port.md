@@ -53,6 +53,8 @@ Tapjoy or Facebook), then the UI cleanup like SSOMG's. Notes:
   patched to hide it (`hide-message-button-1..3`), plus the method itself.
 - Store: `StoreAssist.RefreshAdButton` throws without ad data (ad SDK off) in the store popup's loaded
   callback, which left the store locked to input; it returns at once.
+- In-app purchases: `StoreControl.InAppInitialize` (login) calls its callback with Ok right away; where Play
+  Billing answers SERVICE_UNAVAILABLE, the game retried forever and the login hung (`no-in-app-purchase-init`).
 - Tapjoy connects from `TrackingControl.Open` and from its component's own Start; Facebook from
   `FacebookControl.Init` (`FB.Init`/`ActivateApp`; the SDK's own auto-init fails without a client token).
 - Videos: AVPro Video 1.10.1's bundled ExoPlayer 2.8.4 crashed on an Android 17 phone (Adreno 750) during the

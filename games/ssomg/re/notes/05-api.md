@@ -164,6 +164,7 @@ The patches that do it (all in `games/ssomg/patches.json`):
 | `skip-attendance-popup` | Daily attendance popup skipped (its table ends 2025-04) |
 | `settings-noop-*` | Account buttons in Settings do nothing |
 | `skip-app-hash-check` | Anti-cheat code hash skipped |
+| `no-in-app-purchase-init` | Login step 6 doesn't set up Google Play Billing; where Play answered SERVICE_UNAVAILABLE, the game retried forever |
 
 `tools/build-apk.py` also renames the prompt and ad permissions in `AndroidManifest.xml`
 (`DISABLED_PERMISSIONS`), so Android refuses them without showing a dialog.

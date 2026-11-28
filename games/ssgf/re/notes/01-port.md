@@ -19,6 +19,9 @@ so the SSOMG server and tools work with a few per-game settings. This lists what
   Table URLs contain `asset//` (double slash).
 - **File names with non-ASCII characters** (e.g. `回LABYRINTH.png`) arrive percent-encoded; the
   server decodes them.
+- **In-app purchases**: login step 5 initializes Google Play Billing and queries the products
+  (`StoreControl.InAppInitialize`). Where Play answers SERVICE_UNAVAILABLE (a Pixel 5 with Android 14), the game
+  retried forever and the login hung; it now gets "Ok" right away (`no-in-app-purchase-init`).
 - **Login queue**: `TitleScene.RequestSequentialLogin` asks `ssg-login.dalcomsoft.net/enter/...`
   (gone) before logging in; patched to continue right away (`no-login-queue`).
 

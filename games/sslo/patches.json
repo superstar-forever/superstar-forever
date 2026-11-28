@@ -478,6 +478,15 @@
       "original": "162140b9",
       "patched": "36008052",
       "asm": "mov w22, #1 (was: ldr w22, [x8, #32])"
+    },
+    {
+      "name": "no-in-app-purchase-init",
+      "description": "StoreControl.InAppInitialize(timeout, callback) (login) calls its callback with READ_PRODUCT_INFOS_RESULT.Ok right away instead of initializing Google Play Billing and querying the products. Where Play answers SERVICE_UNAVAILABLE (seen on a Pixel 5 with Android 14), the game retried forever and the login hung. There is nothing to buy offline.",
+      "va": "0xB80538",
+      "file_offset": "0xB80538",
+      "original": "ff8305d1e923106dfc8b00f9f85f12a9f65713a9",
+      "patched": "800000b4e1031f2ae2031faa32773514c0035fd6",
+      "asm": "cbz x0, ret; mov w1, wzr; mov x2, xzr; b System.Action<READ_PRODUCT_INFOS_RESULT>$$Invoke (0x18DE20C); ret"
     }
   ]
 }
