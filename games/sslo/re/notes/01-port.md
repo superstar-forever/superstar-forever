@@ -38,8 +38,9 @@ with JsonParseError); `build-server-data.py` serves such tables as an empty list
   artist packs (8000); real-money tables emptied; the daily play time event hidden (AttendanceManagementData
   row 2); the live theme tables emptied (LOONA's only live theme is a leftover copy of SSOMG's "Fresher
   Edition", with OH MY GIRL's members). Relies on the store crash guards (`store-missing-tab-no-crash`, `store-fallback-card-packs-*`).
-- `api-overrides.json`: `LeagueWeekly.getRank` as in SSGF; the news banner with LOONA's field names (`index`,
-  `external`, `timeStartAt`, `timeEndAt`: LOONA's `News` has no `[JsonProperty]` names);
+- `api-overrides.json`: `LeagueWeekly.getRank` as in SSGF; the news banners with the same JSON names as SSOMG/SSGF
+  (`orderIndex`, `externalUrl`, `startAt`, `endAt`; Il2CppDumper leaves out `[JsonProperty]` arguments for
+  Unity 2020, the names are C strings loaded by the attribute functions, e.g. 0x8BEB0C for `externalUrl`);
   `Store.getLimitedBuyCount` = [].
 
 ## Patches

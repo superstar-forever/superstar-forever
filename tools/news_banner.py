@@ -114,10 +114,61 @@ def draw(game, out: Path):
     img.convert("RGB").save(out, optimize=True)
 
 
+def draw_backup(game, out: Path):
+    """Second banner, for the save page (http://127.0.0.1:<port>/): a download icon and "Back up your save",
+    on the game's gradient in reverse, left-aligned like the first banner."""
+    colors = [tuple(int(c[i : i + 2], 16) for i in (0, 2, 4)) for c in game.cfg["newsBannerColors"]]
+    img = background(*reversed(colors))
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    white = (255, 255, 255, 255)
+    margin = round(H * 0.09)
+
+    # Icon: an arrow into a tray, in a ring.
+    r = round(H * 0.27)
+    cx, cy = margin + r, H // 2
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=white, width=7)
+    stem_top, stem_bottom = cy - round(r * 0.5), cy + round(r * 0.12)
+    d.line([(cx, stem_top), (cx, stem_bottom)], fill=white, width=9)
+    head = round(r * 0.28)
+    d.polygon(
+        [(cx - head, stem_bottom - head + 6), (cx + head, stem_bottom - head + 6), (cx, stem_bottom + 10)], fill=white
+    )
+    tray_y, tray_w = cy + round(r * 0.42), round(r * 0.55)
+    d.line([(cx - tray_w, tray_y), (cx + tray_w, tray_y)], fill=white, width=8)
+
+    def font(size, weight):
+        f = ImageFont.truetype(str(FONT), size)
+        f.set_variation_by_axes([weight])
+        return f
+
+    title, sub = font(52, 800), font(25, 600)
+    x = cx + r + round(H * 0.12)
+    lines = [("Back up", title), ("your save", title)]
+    heights = [f.getbbox(t)[3] - f.getbbox(t)[1] for t, f in lines]
+    sub_text = "Download or restore it in your browser"
+    while sub.getlength(sub_text) > W - x - margin:  # fit the width
+        sub = font(sub.size - 1, 600)
+    sub_h = sub.getbbox(sub_text)[3] - sub.getbbox(sub_text)[1]
+    gap = 10
+    block = sum(heights) + gap + 18 + sub_h
+    y = (H - block) // 2
+    for (t, f), h in zip(lines, heights):
+        d.text((x, y - f.getbbox(t)[1]), t, font=f, fill=white)
+        y += h + gap
+    d.text((x, y + 8 - sub.getbbox(sub_text)[1]), sub_text, font=sub, fill=(255, 255, 255, 230))
+
+    img = with_shadow(img, layer)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.convert("RGB").save(out, optimize=True)
+
+
 if __name__ == "__main__":
     from game import select
 
     game, argv = select()
     out = Path(argv[1]) if len(argv) > 1 else game.work / "news-banner.png"
     draw(game, out)
-    print(out)
+    backup = out.with_name(out.stem + "-backup" + out.suffix)
+    draw_backup(game, backup)
+    print(out, backup)

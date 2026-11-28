@@ -29,12 +29,13 @@ impl Request {
 pub struct Response {
     pub status: u16,
     pub content_type: Option<String>,
+    pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
 }
 
 impl Response {
     pub fn new(body: Vec<u8>) -> Self {
-        Response { status: 200, content_type: None, body }
+        Response { status: 200, content_type: None, headers: Vec::new(), body }
     }
     pub fn with_type(mut self, content_type: &str) -> Self {
         self.content_type = Some(content_type.to_string());
@@ -42,6 +43,10 @@ impl Response {
     }
     pub fn with_status(mut self, status: u16) -> Self {
         self.status = status;
+        self
+    }
+    pub fn with_header(mut self, name: &str, value: &str) -> Self {
+        self.headers.push((name.to_string(), value.to_string()));
         self
     }
 }
@@ -132,12 +137,17 @@ fn write_response(w: &mut TcpStream, req: &Request, res: &Response, close: bool)
     let reason = match res.status {
         200 => "OK",
         400 => "Bad Request",
+        403 => "Forbidden",
         404 => "Not Found",
+        405 => "Method Not Allowed",
         _ => "",
     };
     let mut head = format!("HTTP/1.1 {} {reason}\r\nContent-Length: {}\r\n", res.status, res.body.len());
     if let Some(t) = &res.content_type {
         head.push_str(&format!("Content-Type: {t}\r\n"));
+    }
+    for (k, v) in &res.headers {
+        head.push_str(&format!("{k}: {v}\r\n"));
     }
     head.push_str(if close { "Connection: close\r\n\r\n" } else { "Connection: keep-alive\r\n\r\n" });
     w.write_all(head.as_bytes())?;

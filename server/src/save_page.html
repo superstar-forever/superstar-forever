@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} · Save</title>
+<style>
+  @font-face {
+    font-family: "Montserrat";
+    src: url("/cdn/offline.local/fonts/Montserrat.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    color-scheme: light dark;
+    --c1: {{COLOR1}};
+    --c2: {{COLOR2}};
+    --bg: color-mix(in srgb, var(--c1) 7%, #f7f6fb);
+    --surface: #ffffff;
+    --text: #1d1a2b;
+    --muted: #6d6884;
+    --line: color-mix(in srgb, var(--c1) 12%, #e9e6f2);
+    --shadow: 0 1px 2px rgb(25 15 60 / 6%), 0 10px 28px rgb(25 15 60 / 9%);
+    --accent: color-mix(in srgb, var(--c1) 85%, #000);
+    --danger: #c23a2b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: color-mix(in srgb, var(--c1) 10%, #121019);
+      --surface: color-mix(in srgb, var(--c1) 8%, #1c1a26);
+      --text: #efedf7;
+      --muted: #a7a2bc;
+      --line: color-mix(in srgb, var(--c1) 18%, #2c2939);
+      --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 28px rgb(0 0 0 / 35%);
+      --accent: color-mix(in srgb, var(--c1) 60%, #fff);
+      --danger: #ff8a7a;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 "Montserrat", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 520px; margin: 0 auto; padding: 16px 16px 32px; }
+  .banner {
+    display: block; width: 100%; aspect-ratio: 680 / 250; border-radius: 16px;
+    background: linear-gradient(110deg, var(--c1), var(--c2)); object-fit: cover; box-shadow: var(--shadow);
+  }
+  .card {
+    background: var(--surface); border-radius: 16px; box-shadow: var(--shadow);
+    border: 1px solid var(--line); padding: 20px; margin-top: 16px;
+  }
+  .eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .name { font-size: 1.9rem; font-weight: 800; line-height: 1.15; margin: 4px 0 18px; overflow-wrap: anywhere; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 12px; }
+  @media (min-width: 440px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+  .stat b { display: block; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: .78rem; color: var(--muted); font-weight: 600; }
+  .actions { display: grid; gap: 12px; margin-top: 16px; }
+  .tile {
+    display: flex; flex-direction: column; gap: 6px; text-align: left; text-decoration: none; color: inherit;
+    font: inherit; cursor: pointer; background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 18px 20px 18px 26px; transition: transform .12s ease;
+    position: relative; overflow: hidden; -webkit-tap-highlight-color: transparent;
+  }
+  .tile:active { transform: scale(.98); background: color-mix(in srgb, var(--c1) 6%, var(--surface)); }
+  .tile:focus { outline: none; }
+  .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tile::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 6px; background: linear-gradient(180deg, var(--c1), var(--c2)); }
+  .tile strong { font-size: 1.15rem; font-weight: 800; }
+  .tile small { font-size: .9rem; color: var(--muted); font-weight: 500; line-height: 1.5; }
+  input[type=file] { display: none; }
+
+  dialog {
+    border: 0; border-radius: 20px; padding: 24px; width: min(92vw, 420px);
+    background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgb(0 0 0 / 35%);
+  }
+  dialog::backdrop { background: rgb(10 5 30 / 55%); }
+  dialog h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; }
+  dialog p { margin: 0 0 20px; color: var(--muted); }
+  dialog p strong { color: var(--text); overflow-wrap: anywhere; }
+  .row { display: flex; gap: 10px; justify-content: flex-end; }
+  .button {
+    border: 0; border-radius: 12px; padding: 12px 18px; font: inherit; font-weight: 700; cursor: pointer;
+    background: transparent; color: var(--accent); -webkit-tap-highlight-color: transparent;
+  }
+  a.button { display: inline-block; text-decoration: none; }
+  .button.primary { background: linear-gradient(110deg, var(--c1), var(--c2)); color: #fff; }
+  .button:disabled { opacity: .55; cursor: default; }
+  .error { color: var(--danger); font-weight: 600; margin: -8px 0 16px; }
+</style>
+</head>
+<body>
+<main>
+  <img class="banner" src="/cdn/offline.local/news/offline-edition.png" alt="{{TITLE}}">
+
+  <section class="card" aria-label="Your save">
+    <div class="eyebrow">Your save</div>
+    <div class="name" id="name">&nbsp;</div>
+    <div class="stats">
+      <div class="stat"><b id="rp">–</b><span>Rhythm Points</span></div>
+      <div class="stat"><b id="diamonds">–</b><span>Diamonds</span></div>
+      <div class="stat"><b id="cards">–</b><span>Cards</span></div>
+      <div class="stat"><b id="songs">–</b><span>Songs played</span></div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <a class="tile" href="/save/export" download>
+      <strong>Back up</strong><small>Downloads the save as a file. Keep it somewhere safe, or copy it to another phone.</small>
+    </a>
+    <button class="tile" id="restore" type="button">
+      <strong>Restore</strong><small>Replaces the save in this game with a file from a backup. The current save is lost, so back it up first. The game closes afterwards. Start it again to continue with the restored save.</small>
+    </button>
+  </div>
+  <input type="file" id="file" accept=".json,application/json">
+
+</main>
+
+<dialog id="confirm">
+  <h2 id="dlg-title">Replace your save?</h2>
+  <p id="dlg-text"></p>
+  <div class="error" id="dlg-error" hidden></div>
+  <div class="row" id="dlg-buttons">
+    <button class="button" id="cancel" type="button">Cancel</button>
+    <button class="button primary" id="replace" type="button">Replace</button>
+  </div>
+  <div class="row" id="dlg-switch" hidden>
+    <a class="button primary" href="fbconnect://cct.{{PACKAGE}}">Open the game</a>
+  </div>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const num = n => (typeof n === "number" ? n : 0).toLocaleString();
+let summary = null, chosen = null;
+
+async function load() {
+  try {
+    summary = await (await fetch("/save")).json();
+    const p = summary.player || {};
+    $("name").textContent = p.nickname || "Player";
+    $("rp").textContent = num((p.freeRhythmPoint || 0) + (p.rhythmPoint || 0));
+    $("diamonds").textContent = num((p.freeDiamond || 0) + (p.diamond || 0));
+    $("cards").textContent = String(summary.cards ?? "").match(/\d+/)?.[0] ?? "–";
+    $("songs").textContent = num(summary.counters?.songsPlayed);
+  } catch {
+    $("name").textContent = "Game not running";
+  }
+}
+
+$("restore").addEventListener("click", () => { $("file").value = ""; $("file").click(); });
+
+$("file").addEventListener("change", () => {
+  chosen = $("file").files[0];
+  if (!chosen) return;
+  const who = summary?.player?.nickname || "the current save";
+  $("dlg-title").textContent = "Replace your save?";
+  $("dlg-text").innerHTML = "";
+  $("dlg-text").append("This replaces ", Object.assign(document.createElement("strong"), { textContent: who }),
+                       " with ", Object.assign(document.createElement("strong"), { textContent: chosen.name }),
+                       ". The current save can't be brought back unless you backed it up.");
+  $("dlg-error").hidden = true;
+  $("dlg-buttons").hidden = false;
+  $("dlg-switch").hidden = true;
+  $("replace").disabled = false;
+  $("confirm").showModal();
+});
+
+$("cancel").addEventListener("click", () => $("confirm").close());
+
+$("replace").addEventListener("click", async () => {
+  $("replace").disabled = true;
+  // Android pauses (freezes) the game, and the server inside it, a few seconds after another app
+  // comes to the front. The upload then waits until the game is in front again. "Open the game" uses the
+  // Facebook SDK's fbconnect://cct.<package> link: browsers only open activities that accept browsable
+  // links (an intent: link to the launcher activity went to Google Play), and this one opens in the game's task.
+  const waiting = setTimeout(() => {
+    $("dlg-title").textContent = "Switch back to the game";
+    $("dlg-text").textContent = "Android paused the game in the background, so the restore is waiting for it. "
+      + "Switch back to the game to finish. It closes afterwards. Start it again to continue with the restored save.";
+    $("dlg-buttons").hidden = true;
+    $("dlg-switch").hidden = false;
+  }, 2000);
+  try {
+    const r = await fetch("/save/full", { method: "PUT", headers: { "Content-Type": "application/json" }, body: await chosen.text() });
+    const text = (await r.text()).trim();
+    if (!r.ok) throw new Error(text || "HTTP " + r.status);
+    $("dlg-title").textContent = "Save restored";
+    $("dlg-text").textContent = "The game is closing now. Start it again to play with the restored save.";
+    $("dlg-buttons").hidden = true;
+    $("dlg-switch").hidden = true;
+  } catch (e) {
+    $("dlg-error").textContent = "This file can't be restored (" + e.message + ").";
+    $("dlg-error").hidden = false;
+    $("dlg-buttons").hidden = false;
+    $("dlg-switch").hidden = true;
+    $("replace").disabled = false;
+  } finally {
+    clearTimeout(waiting);
+  }
+});
+
+load();
+</script>
+</body>
+</html>

@@ -7,12 +7,13 @@ work/<game>/server-data/
   cdn/<host>/<path>      every game file, laid out exactly like the original CDN URLs
                          (hardlinks into cdn-mirror/<game>/; --copy copies instead,
                          e.g. when preparing a folder for a phone on another filesystem),
-                         plus cdn/offline.local/news/offline-edition.png, the lobby news banner
-                         (tools/news_banner.py, drawn from the game's title logo)
+                         plus cdn/offline.local/: the lobby news banners (tools/news_banner.py, drawn from
+                         the game's title logo) and the save page's font
   asset-context.json     master data index the game asks for (a.json: version + table URLs)
   manifest.json          startup manifest (games/<game>/manifest.json; ServerUrl filled in by the server)
   progression.json       card progression settings (copy of games/<game>/progression.json)
-  server.json            {"port": N}: where the server inside the app listens (game.json "port")
+  server.json            {"port", "game", "package", "title", "colors"}: where the server inside the app listens
+                         (game.json "port"), and the game's id, package, name and banner colors for the save page
   game.key               the game's AES key, read from your libssnative.so (tools/gamekey.py)
   api-defaults.json      "Class.method" -> default `result` for every known API call, built from
                          the response model types (empty lists, zeros, nested default objects)
@@ -223,9 +224,14 @@ def main():
         f"cdn/: {stats['placed']} files placed, {stats['skipped']} already present"
         + (f", {stats['missing']} listed but not in cdn-mirror/ (download them first)" if stats["missing"] else "")
     )
-    from news_banner import draw as draw_news_banner
+    from news_banner import draw as draw_news_banner, draw_backup as draw_backup_banner
 
     draw_news_banner(game, OUT / "cdn/offline.local/news/offline-edition.png")
+    draw_backup_banner(game, OUT / "cdn/offline.local/news/save-backup.png")
+    # The save page (server, GET /) uses the banners' font.
+    font = OUT / "cdn/offline.local/fonts/Montserrat.ttf"
+    font.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / "tools/fonts/Montserrat.ttf", font)
 
     a = json.load(open(ASSET_CONTEXT, encoding="utf-8-sig"))
     apply_table_overrides(a)
@@ -235,7 +241,16 @@ def main():
     manifest.pop("_comment", None)
     json.dump(manifest, open(OUT / "manifest.json", "w"), indent=1)
     shutil.copy(game.file("progression.json"), OUT / "progression.json")
-    json.dump({"port": game.cfg.get("port", 18384)}, open(OUT / "server.json", "w"))
+    json.dump(
+        {
+            "port": game.cfg.get("port", 18384),
+            "game": game.id,
+            "package": game.cfg["package"],
+            "title": game.cfg["title"],
+            "colors": game.cfg["newsBannerColors"],
+        },
+        open(OUT / "server.json", "w"),
+    )
     from gamekey import game_key
 
     (OUT / "game.key").write_bytes(game_key())  # from your copy of the game, see tools/gamekey.py

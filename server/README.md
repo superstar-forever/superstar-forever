@@ -26,10 +26,15 @@ tools/test-client.py --game ssomg http://127.0.0.1:18384
 | Route | Answer |
 |---|---|
 | `GET /health` | `ok` |
+| `GET /` | Save page: back up the save as a file or restore one, in the phone's browser (the lobby's second news banner opens it). The page is `src/save_page.html` |
 | `GET /save` | The player's save, read-only, card list omitted. On a phone: `adb forward tcp:18384 tcp:18384` (SSGF: 18385), then open `http://127.0.0.1:18384/save` |
+| `GET /save/export` | The whole save as a download, `<game>-save-<date>.json` |
+| `GET /save/full`, `PUT /save/full` | Export or replace the whole save (`tools/save.py`, the save page). Inside the app, the game closes after a restore, so it logs in again with the new save. Other methods: 405 |
 | `GET …/manifest/<version>.txt` | `games/<game>/manifest.json`, with `ServerUrl` = `--public-url` and `Cryption` = 0 (plain JSON responses) |
 | `GET /cdn/<host>/<path>` | Files from `<data>/cdn/`, laid out like the original URLs. Encrypted master data tables are decrypted, their URLs rewritten to this server, and re-encrypted (cached in memory). Missing `_Zoom` card frames fall back to `_Large`; any other missing image is answered with a 1×1 transparent PNG, because the game's launch download refuses to finish if any file fails |
 | `POST` (anything else) | RPC: `{"class", "method", "params"}`, plain or AES-CBC encrypted (`X-SuperStar-AES-IV`); answers `{"code": 1000, "result", "invoke": []}` |
+
+The save routes (`/`, `/save`, `/save/...`) answer only for `Host` 127.0.0.1, localhost or the `--public-url` host (403 otherwise), and the save is replaced only by `PUT`, which a website open in the phone's browser can't send to another address without the server's approval.
 
 **URLs.** The server rewrites every original CDN/S3 URL it hands out (manifest, asset context, table contents)
 to `<public-url>/cdn/<host>/…`, so the game never contacts the internet for data.

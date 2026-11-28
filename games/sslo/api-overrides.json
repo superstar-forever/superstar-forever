@@ -42,15 +42,15 @@
   },
   "_league": "LeagueWeekly.getRank: as in SSGF (LOONA's LeagueWeeklyInfo and LeagueWeeklyInfo.Ranking have the same fields, 15 league classes as well): the player's own entry in the weekly ranking (the server fills in name and leader card) and lastWeekAverage for every league class.",
   "Store.getLimitedBuyCount": [],
-  "_news": "Promotion.getNewsData: the lobby news banner, as in SSOMG/SSGF, but LOONA's News model has no [JsonProperty] names, so the fields go by their C# names (index, external, timeStartAt, timeEndAt instead of orderIndex, externalUrl, startAt, endAt). Listed for targetLanguage 0 and 1 (Korean build vs. other languages).",
+  "_news": "Promotion.getNewsData: the lobby news banners, as in SSOMG/SSGF (LOONA's News model uses the same JSON names; Il2CppDumper doesn't show them for Unity 2020, they're in the attribute functions). Listed for targetLanguage 0 and 1 (Korean build vs. other languages). The second banner opens the save page in the browser (externalUrl 1; {{SERVER}} becomes the server's own address).",
   "Promotion.getNewsData": [
     {
       "ObjectID": 1,
       "targetLanguage": 0,
       "image": "http://offline.local/news/offline-edition.png",
       "uri": "ss://offline",
-      "index": 1,
-      "external": 0,
+      "orderIndex": 1,
+      "externalUrl": 0,
       "textColor": "",
       "bannerLocate": 1,
       "bannerPosition": 0,
@@ -59,16 +59,16 @@
       "newIconUse": false,
       "popularIconUse": false,
       "deadlineIconUse": false,
-      "timeStartAt": 1577836800000,
-      "timeEndAt": 4102444800000
+      "startAt": 1577836800000,
+      "endAt": 4102444800000
     },
     {
       "ObjectID": 2,
       "targetLanguage": 1,
       "image": "http://offline.local/news/offline-edition.png",
       "uri": "ss://offline",
-      "index": 1,
-      "external": 0,
+      "orderIndex": 1,
+      "externalUrl": 0,
       "textColor": "",
       "bannerLocate": 1,
       "bannerPosition": 0,
@@ -77,8 +77,44 @@
       "newIconUse": false,
       "popularIconUse": false,
       "deadlineIconUse": false,
-      "timeStartAt": 1577836800000,
-      "timeEndAt": 4102444800000
+      "startAt": 1577836800000,
+      "endAt": 4102444800000
+    },
+    {
+      "ObjectID": 3,
+      "targetLanguage": 0,
+      "image": "http://offline.local/news/save-backup.png",
+      "uri": "{{SERVER}}/",
+      "orderIndex": 2,
+      "externalUrl": 1,
+      "textColor": "",
+      "bannerLocate": 1,
+      "bannerPosition": 0,
+      "startAtuse": false,
+      "endAtuse": false,
+      "newIconUse": false,
+      "popularIconUse": false,
+      "deadlineIconUse": false,
+      "startAt": 1577836800000,
+      "endAt": 4102444800000
+    },
+    {
+      "ObjectID": 4,
+      "targetLanguage": 1,
+      "image": "http://offline.local/news/save-backup.png",
+      "uri": "{{SERVER}}/",
+      "orderIndex": 2,
+      "externalUrl": 1,
+      "textColor": "",
+      "bannerLocate": 1,
+      "bannerPosition": 0,
+      "startAtuse": false,
+      "endAtuse": false,
+      "newIconUse": false,
+      "popularIconUse": false,
+      "deadlineIconUse": false,
+      "startAt": 1577836800000,
+      "endAt": 4102444800000
     }
   ]
 }

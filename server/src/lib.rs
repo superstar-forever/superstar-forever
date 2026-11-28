@@ -2,8 +2,12 @@
 //!
 //! Routes:
 //!   GET  /health                          -> "ok"
+//!   GET  /                                -> save page: back up and restore in the phone's browser
 //!   GET  /save                            -> the player's save (read-only, cards omitted)
-//!   GET  /save/full, PUT /save/full       -> export / replace the whole save (tools/save.py)
+//!   GET  /save/export                     -> the whole save as a download (<game>-save-<date>.json)
+//!   GET  /save/full, PUT /save/full       -> export / replace the whole save (tools/save.py, save page)
+//! The save routes answer only for Host 127.0.0.1/localhost (or the public URL's host), and the save
+//! is replaced only by PUT: a website open in the phone's browser can't send either without asking.
 //!   GET  .../manifest/<version>.txt       -> startup manifest (points the game at us)
 //!   GET  /cdn/<host>/<path>               -> game files (images, songs, charts, master data)
 //!   POST anything else                    -> RPC API (see api.rs)
@@ -40,6 +44,15 @@ struct App {
     assets: assets::Assets,
     api: api::Api,
     log: Option<std::sync::Mutex<std::fs::File>>,
+    /// server.json "game" and "title" (tools/build-server-data.py), for the save page and file name.
+    game: String,
+    title: String,
+    /// Android package (server.json "package"), for the save page's "Open the game" link.
+    package: String,
+    /// Banner gradient (server.json "colors", game.json "newsBannerColors"), as CSS colors.
+    colors: [String; 2],
+    /// Hosts the save routes answer for.
+    local_hosts: Vec<String>,
 }
 
 impl App {
@@ -94,7 +107,24 @@ pub fn run(cfg: Config) -> Result<(), String> {
             }
         }
     });
-    let app = Arc::new(App { assets, api: api::Api::new(defaults, state, profile_codes, prog), log });
+    let server_cfg: serde_json::Value = assets
+        .data()
+        .read("server.json")
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default();
+    let game = server_cfg["game"].as_str().unwrap_or("superstar").to_string();
+    let title = server_cfg["title"].as_str().unwrap_or("SuperStar").to_string();
+    let color = |i: usize, default: &str| {
+        let c = server_cfg["colors"][i].as_str().unwrap_or(default);
+        let hex = if c.len() == 6 && c.chars().all(|ch| ch.is_ascii_hexdigit()) { c } else { default };
+        format!("#{hex}")
+    };
+    let colors = [color(0, "6a4fd8"), color(1, "d070b8")];
+    let package = server_cfg["package"].as_str().unwrap_or("").to_string();
+    let package = if package.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_') { package } else { String::new() };
+    let public_host = cfg.public_url.split("://").nth(1).unwrap_or("").split(['/', ':']).next().unwrap_or("").to_string();
+    let local_hosts = vec!["127.0.0.1".to_string(), "localhost".to_string(), public_host];
+    let app = Arc::new(App { assets, api: api::Api::new(defaults, state, profile_codes, prog), log, game, title, package, colors, local_hosts });
     let listener = std::net::TcpListener::bind(&cfg.bind).map_err(|e| format!("bind {}: {e}", cfg.bind))?;
     app.log(&format!(
         "superstar-server listening on {} (public URL {}), {} cards, data {}",
@@ -107,20 +137,41 @@ pub fn run(cfg: Config) -> Result<(), String> {
 fn handle(app: &App, req: &Request) -> Response {
     let path = req.url.split('?').next().unwrap_or("").to_string();
     let get = req.method == "GET" || req.method == "HEAD";
+    let save_route = path == "/" || path == "/save" || path.starts_with("/save/");
+    let host = req.header("Host").unwrap_or("").rsplit_once(':').map_or(req.header("Host").unwrap_or(""), |(h, _)| h);
+    if save_route && !app.local_hosts.iter().any(|h| h == host) {
+        return Response::new(b"forbidden\n".to_vec()).with_status(403);
+    }
 
     if get && path == "/health" {
         Response::new(b"ok".to_vec())
+    } else if get && path == "/" {
+        let page = include_str!("save_page.html")
+            .replace("{{TITLE}}", &html_escape(&app.title))
+            .replace("{{COLOR1}}", &app.colors[0])
+            .replace("{{COLOR2}}", &app.colors[1])
+            .replace("{{PACKAGE}}", &app.package);
+        Response::new(page.into_bytes()).with_type("text/html; charset=utf-8")
+    } else if get && path == "/save/export" {
+        let body = serde_json::to_vec_pretty(&app.api.export_save()).unwrap_or_default();
+        let name = format!("{}-save-{}.json", app.game, state::today());
+        Response::new(body)
+            .with_type("application/json")
+            .with_header("Content-Disposition", &format!("attachment; filename=\"{name}\""))
     } else if get && path == "/save/full" {
         let body = serde_json::to_vec_pretty(&app.api.export_save()).unwrap_or_default();
         Response::new(body).with_type("application/json")
-    } else if (req.method == "PUT" || req.method == "POST") && path == "/save/full" {
+    } else if req.method == "PUT" && path == "/save/full" {
         match app.api.import_save(&req.body) {
             Ok(()) => {
                 app.log("PUT /save/full -> save replaced");
+                quit_game_soon();
                 Response::new(b"ok, restart the game to see the changes\n".to_vec())
             }
             Err(e) => Response::new(format!("{e}\n").into_bytes()).with_status(400),
         }
+    } else if path == "/save/full" {
+        Response::new(b"use PUT to replace the save\n".to_vec()).with_status(405)
     } else if get && path == "/save" {
         let body = serde_json::to_vec_pretty(&app.api.save_summary()).unwrap_or_default();
         Response::new(body).with_type("application/json")
@@ -149,6 +200,25 @@ fn handle(app: &App, req: &Request) -> Response {
         app.log(&format!("{} {path} -> 404", req.method));
         Response::new(b"not found".to_vec()).with_status(404)
     }
+}
+
+/// The game keeps its own copy of the player until it logs in again. Inside the app (Android) the server
+/// shares the game's process, so after a restore it closes the game; elsewhere the player restarts it.
+/// `_exit`, not `std::process::exit`: exit() runs Unity's C++ destructors while the game's threads are still
+/// running, which crashed, and Unity's crash handler then left the process hanging.
+fn quit_game_soon() {
+    #[cfg(target_os = "android")]
+    std::thread::spawn(|| {
+        extern "C" {
+            fn _exit(status: i32) -> !;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        unsafe { _exit(0) }
+    });
+}
+
+fn html_escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
 /// Decodes %XX escapes (UTF-8); anything malformed is kept as it is.

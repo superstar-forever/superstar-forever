@@ -351,7 +351,8 @@ impl Api {
     /// pointing to our server (tools/build-server-data.py puts the banner under cdn/offline.local/).
     fn news(&self, assets: &Assets) -> Option<Value> {
         let list = self.defaults.get("Promotion.getNewsData")?;
-        serde_json::from_str(&assets.rewrite_urls(&list.to_string())).ok()
+        let text = assets.rewrite_urls(&list.to_string()).replace("{{SERVER}}", assets.public_url());
+        serde_json::from_str(&text).ok()
     }
 
     /// Game.getFavorites: hearted songs (linkeds) and groups from the save, play counts per song.

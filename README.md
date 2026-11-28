@@ -92,7 +92,7 @@ Several games can be installed side by side: each one runs its server on its own
 
 In the repository:
 - `tools/`: build and reverse-engineering scripts, shared by all games;
-  `tools/fonts/` has Montserrat (SIL Open Font License, `tools/fonts/OFL.txt`) for the news banner
+  `tools/fonts/` has Montserrat (SIL Open Font License, `tools/fonts/OFL.txt`) for the news banners and the save page
 - `server/`: the replacement server, shared by all games (`server/README.md`)
 - `games/<game>/`: everything specific to one game:
   `game.json` (package, version, key hash, manifest URL, server port), `patches.json` (byte patches for
@@ -143,6 +143,7 @@ The reverse-engineering tools also need `il2cppdumper` and `aarch64-linux-gnu-ob
 
 All three games run fully offline from one `.apks` (game, server and data): auto-login, tutorial, lobby,
 all songs and scores, card progression with packs, and a shop reduced to card packs and the RP exchange.
+A news banner in the lobby opens a page in the phone's browser to back up the save as a file or restore it.
 Tested on a phone and an Android 17 emulator.
 How the progression works: `games/ssomg/re/notes/06-progression.md`; per-game details in `games/<game>/re/notes/`.
 

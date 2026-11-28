@@ -406,6 +406,15 @@
       "original": "ff4306d1fda300f9fe6715a9f85f16a9f65717a9f44f18a9b51801f0",
       "patched": "c00000b4090c40f9021440f9002040f9e1031f2a20011fd6c0035fd6",
       "asm": "cbz x0, ret; ldr x9,[x0,#24]; ldr x2,[x0,#40]; ldr x0,[x0,#64]; mov w1,wzr; br x9; ret"
+    },
+    {
+      "name": "open-url-without-network-check",
+      "description": "UriExecuteControl.OpenUrlSafe skips the NetworkStatusCheck.CheckStatus() result, so a news banner's link (the save page on the server inside the app) opens on a phone without internet instead of showing the \"network not connected\" popup.",
+      "va": "0x1C81E14",
+      "file_offset": "0x1C80E14",
+      "original": "00030036",
+      "patched": "1f2003d5",
+      "asm": "nop"
     }
   ]
 }
