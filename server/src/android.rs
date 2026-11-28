@@ -42,10 +42,17 @@ fn process_name() -> String {
 /// The package manager installs them next to base.apk as split_<name>.apk.
 const DATA_SPLIT: &str = "gamedata";
 
+/// /proc/self/maps as text. Not read_to_string: mapping names aren't always UTF-8 (an anonymous mapping
+/// named "[anon:\x01\x89\x01O]" appeared in some game processes), and then the whole read failed, the
+/// install folder wasn't found and the game asked to relaunch.
+fn read_maps() -> Option<String> {
+    std::fs::read("/proc/self/maps").ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+}
+
 /// The app's install folder (/data/app/~~X/PKG-Y), from a mapping of one of its files: our
 /// own library is loaded from split_config.arm64_v8a.apk, or from lib/arm64/ if extracted.
 fn app_dir(pkg: &str) -> Option<PathBuf> {
-    let maps = std::fs::read_to_string("/proc/self/maps").ok()?;
+    let maps = read_maps()?;
     let marker = format!("/{pkg}-");
     maps.lines()
         .filter_map(|l| l.find("/data/app/").map(|i| &l[i..]))
@@ -96,8 +103,43 @@ fn start() {
     let _ = std::fs::create_dir_all(&files);
     let log = files.join("server.log");
     drop_stale_metadata(&pkg, &files);
-    let Some(data) = find_data(&pkg) else {
-        let _ = std::fs::write(&log, format!("superstar-server: no data found for {pkg}\n"));
+    let _ = std::thread::Builder::new().name("superstar-server".into()).spawn(move || serve(pkg, log));
+}
+
+/// Runs in the server's own thread: finds the data, then serves until the process ends.
+fn serve(pkg: String, log: PathBuf) {
+    use std::io::Write;
+    let append = |text: &str| {
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&log) {
+            let _ = f.write_all(text.as_bytes());
+        }
+    };
+    // The data splits are found through the process's own mappings; keep looking for a while in case they
+    // aren't there yet, and log what the process saw if it fails.
+    let mut data = None;
+    for _ in 0..20 {
+        data = find_data(&pkg);
+        if data.is_some() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    let Some(data) = data else {
+        let dir = app_dir(&pkg);
+        let listing = dir.as_ref().and_then(|d| std::fs::read_dir(d).ok()).map(|r| {
+            r.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).collect::<Vec<_>>().join(", ")
+        });
+        let mut mapped: Vec<String> = read_maps()
+            .unwrap_or_default()
+            .lines()
+            .filter_map(|l| l.find("/data/app/").map(|i| l[i..].to_string()))
+            .collect();
+        mapped.dedup();
+        append(&format!(
+            "{} superstar-server: no data found for {pkg}\n  app dir: {dir:?}\n  files there: {listing:?}\n  /data/app mappings:\n    {}\n",
+            crate::state::now_ms(),
+            mapped.join("\n    ")
+        ));
         return;
     };
     // The save kept its first name (ssomg.save.json) until the multi-game layout; move it.
@@ -115,14 +157,9 @@ fn start() {
         save,
         log: Some(log.clone()),
     };
-    let _ = std::thread::Builder::new().name("superstar-server".into()).spawn(move || {
-        if let Err(e) = crate::run(cfg) {
-            use std::io::Write;
-            if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&log) {
-                let _ = writeln!(f, "superstar-server failed: {e}");
-            }
-        }
-    });
+    if let Err(e) = crate::run(cfg) {
+        append(&format!("superstar-server failed: {e}\n"));
+    }
 }
 
 extern "C" fn on_load() {
