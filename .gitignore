@@ -32,5 +32,8 @@ server/.cargo-home/
 # Local Claude Code settings
 .claude/settings.local.json
 
+# IntelliJ IDE project folder
+/.idea/
+
 # Working notes, not shared
 /PLAN.md
