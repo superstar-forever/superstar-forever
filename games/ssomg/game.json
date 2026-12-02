@@ -1,5 +1,5 @@
 {
-  "_comment": "What the tools need to know about one game (see tools/game.py). 'assetContext' is relative to games/<game>/. 'port': where the server inside the app listens (each game its own, so several can be installed). 'hiddenTables': tables behind menus that are hidden offline; images only they use aren't downloaded or shipped (tools/make-aria2.py). 'newsBannerColors': background gradient of the lobby news banner (tools/news_banner.py).",
+  "_comment": "What the tools need to know about one game (see tools/game.py). 'assetContext' is relative to games/<game>/. 'port': where the server inside the app listens (each game its own, so several can be installed). 'hiddenTables': tables behind menus that are hidden offline; images only they use aren't downloaded or shipped (tools/make-aria2.py). 'newsBannerColors': background gradient of the lobby news banner (tools/news_banner.py). 'noPhoneCallListener': stub out Unity's phone call listener, which crashes the game on resume after the audio route changes (tools/build-apk.py).",
   "title": "SUPERSTAR OH MY GIRL",
   "version": "3.22.4",
   "package": "com.dalcomsoft.ssom",
@@ -12,6 +12,7 @@
     "966ee6"
   ],
   "port": 18384,
+  "noPhoneCallListener": true,
   "hiddenTables": [
     "AttendanceConsecutiveData",
     "AttendanceData",

@@ -21,6 +21,10 @@ Changes made:
               SSOMG, global-metadata.dat in SSGF): every copy of the URL prefix ("manifestHead")
               -> --server (same length, so the file keeps its layout)
               AndroidManifest.xml: prompt/ad permissions renamed (DISABLED_PERMISSIONS)
+              classes*.dex (game.json "noPhoneCallListener"): UnityPlayer.addPhoneCallListener returns
+              at once. Unity calls it on resume after the audio route changes (e.g. a Bluetooth
+              headset connected while the game was in the background) and it needs READ_PHONE_STATE,
+              which is disabled above: the SecurityException aborts the game.
   config.apk  lib/arm64-v8a/libil2cpp.so -> build/<game>/libil2cpp.so (tools/apply-patches.py)
 """
 
@@ -88,6 +92,80 @@ def disable_permissions(axml: bytes) -> bytes:
             sys.exit(f"permission {perm} found {n} times in AndroidManifest.xml")
         axml = axml.replace(entry, len(perm).to_bytes(2, "little") + new + b"\0\0")
     return axml
+
+
+def uleb128(data: bytes, pos: int):
+    value = shift = 0
+    while True:
+        b = data[pos]
+        pos += 1
+        value |= (b & 0x7F) << shift
+        shift += 7
+        if b < 0x80:
+            return value, pos
+
+
+def dex_method_code(dex: bytes, cls: str, method: str):
+    """Offset of the code_item of cls.method (any signature) in a dex file, or None."""
+    import struct
+
+    def u32(off):
+        return struct.unpack_from("<I", dex, off)[0]
+
+    (str_n, str_off, type_n, type_off, _, _, _, _, meth_n, meth_off, cls_n, cls_off) = struct.unpack_from(
+        "<12I", dex, 0x38
+    )
+
+    def string(i):
+        _, pos = uleb128(dex, u32(str_off + 4 * i))
+        return dex[pos : dex.index(b"\0", pos)].decode("utf-8", "replace")
+
+    def type_name(i):
+        return string(u32(type_off + 4 * i))
+
+    for c in range(cls_n):
+        entry = cls_off + 32 * c
+        if type_name(u32(entry)) != cls:
+            continue
+        pos = u32(entry + 24)  # class_data_off
+        if not pos:
+            return None
+        counts = []
+        for _ in range(4):
+            n, pos = uleb128(dex, pos)
+            counts.append(n)
+        for _ in range(counts[0] + counts[1]):  # fields
+            _, pos = uleb128(dex, pos)
+            _, pos = uleb128(dex, pos)
+        idx = 0
+        for group in (counts[2], counts[3]):  # direct, virtual methods
+            idx = 0
+            for _ in range(group):
+                diff, pos = uleb128(dex, pos)
+                _, pos = uleb128(dex, pos)
+                code, pos = uleb128(dex, pos)
+                idx += diff
+                name_idx = u32(meth_off + 8 * idx + 4)
+                if string(name_idx) == method and code:
+                    return code
+        return None
+    return None
+
+
+def stub_method(dex: bytes, cls: str, method: str):
+    """Make cls.method (void) return at once: its first instruction becomes return-void.
+    Recomputes the dex signature and checksum. None if the method isn't in this dex."""
+    import hashlib, struct, zlib
+
+    code = dex_method_code(dex, cls, method)
+    if code is None:
+        return None
+    insns = code + 16
+    out = bytearray(dex)
+    struct.pack_into("<H", out, insns, 0x000E)  # return-void
+    out[12:32] = hashlib.sha1(out[32:]).digest()
+    struct.pack_into("<I", out, 8, zlib.adler32(bytes(out[12:])))
+    return bytes(out)
 
 
 def repack(src: Path, dst: Path, replace: dict, add: dict = None):
@@ -195,14 +273,20 @@ def main():
         sys.exit(f"manifest URL not found in {HEAD_FILE}")
     head = manifest_head(args.server)
     print(f"manifest URL prefix: {head.decode()}")
-    repack(
-        UNPACKED / "base.apk",
-        OUT / "base.unsigned.apk",
-        {
-            HEAD_FILE: head_file.replace(ORIGINAL_MANIFEST_HEAD, head),
-            "AndroidManifest.xml": disable_permissions(manifest),
-        },
-    )
+    base_replace = {
+        HEAD_FILE: head_file.replace(ORIGINAL_MANIFEST_HEAD, head),
+        "AndroidManifest.xml": disable_permissions(manifest),
+    }
+    if GAME.cfg.get("noPhoneCallListener"):
+        with zipfile.ZipFile(UNPACKED / "base.apk") as z:
+            dexes = [n for n in z.namelist() if n.startswith("classes") and n.endswith(".dex")]
+            patched = [(n, stub_method(z.read(n), "Lcom/unity3d/player/UnityPlayer;", "addPhoneCallListener")) for n in dexes]
+        patched = [(n, d) for n, d in patched if d is not None]
+        if len(patched) != 1:
+            sys.exit(f"UnityPlayer.addPhoneCallListener found in {len(patched)} dex files")
+        base_replace[patched[0][0]] = patched[0][1]
+        print(f"{patched[0][0]}: UnityPlayer.addPhoneCallListener -> return-void")
+    repack(UNPACKED / "base.apk", OUT / "base.unsigned.apk", base_replace)
     align_and_sign(OUT / "base.unsigned.apk", OUT / "base.apk")
 
     # config.arm64_v8a.apk: patched libil2cpp.so

@@ -1,5 +1,5 @@
 {
-  "_comment": "What the tools need to know about one game (see tools/game.py). 'assetContext' is relative to games/<game>/. 'cdnSources': dead CDN host -> host that serves the same files (tools/make-aria2.py). 'port': where the server inside the app listens (each game its own, so several can be installed). 'hiddenTables': tables behind menus that are hidden offline; images only they use aren't downloaded or shipped (tools/make-aria2.py). 'newsBannerColors': background gradient of the lobby news banner (tools/news_banner.py).",
+  "_comment": "What the tools need to know about one game (see tools/game.py). 'assetContext' is relative to games/<game>/. 'cdnSources': dead CDN host -> host that serves the same files (tools/make-aria2.py). 'port': where the server inside the app listens (each game its own, so several can be installed). 'hiddenTables': tables behind menus that are hidden offline; images only they use aren't downloaded or shipped (tools/make-aria2.py). 'newsBannerColors': background gradient of the lobby news banner (tools/news_banner.py). 'noPhoneCallListener': stub out Unity's phone call listener, which crashes the game on resume after the audio route changes (tools/build-apk.py).",
   "title": "SUPERSTAR GFRIEND",
   "version": "2.12.4",
   "package": "com.dalcomsoft.ssg",
@@ -15,6 +15,7 @@
     "de70be"
   ],
   "port": 18385,
+  "noPhoneCallListener": true,
   "hiddenTables": [
     "AttendanceConsecutiveData",
     "AttendanceData",
