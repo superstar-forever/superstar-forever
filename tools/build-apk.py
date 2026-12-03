@@ -20,7 +20,9 @@ Changes made:
   base.apk    the file holding the manifest URL (game.json "manifestHeadFile": a KeyVault asset in
               SSOMG, global-metadata.dat in SSGF): every copy of the URL prefix ("manifestHead")
               -> --server (same length, so the file keeps its layout)
-              AndroidManifest.xml: prompt/ad permissions renamed (DISABLED_PERMISSIONS)
+              AndroidManifest.xml: prompt/ad permissions renamed (DISABLED_PERMISSIONS);
+              minSdkVersion raised to 21 (MIN_SDK) where lower, so bundletool doesn't add a
+              standalone APK for pre-Lollipop phones (SSW: 19, a 2.3 GB extra copy of everything)
               classes*.dex (game.json "noPhoneCallListener"): UnityPlayer.addPhoneCallListener returns
               at once. Unity calls it on resume after the audio route changes (e.g. a Bluetooth
               headset connected while the game was in the background) and it needs READ_PHONE_STATE,
@@ -92,6 +94,41 @@ def disable_permissions(axml: bytes) -> bytes:
             sys.exit(f"permission {perm} found {n} times in AndroidManifest.xml")
         axml = axml.replace(entry, len(perm).to_bytes(2, "little") + new + b"\0\0")
     return axml
+
+
+MIN_SDK = 21  # split APKs need Android 5; arm64 phones have at least that anyway
+MIN_SDK_ATTR = 0x0101020C  # android:minSdkVersion
+
+
+def raise_min_sdk(axml: bytes) -> bytes:
+    """Set android:minSdkVersion in the binary manifest to MIN_SDK if it's lower (in place:
+    the attribute's typed int value)."""
+    import struct
+
+    out = bytearray(axml)
+    res_ids, found = [], 0
+    pos = struct.unpack_from("<H", axml, 2)[0]  # skip the file header
+    while pos < len(axml):
+        ctype, hsize, csize = struct.unpack_from("<HHI", axml, pos)
+        if ctype == 0x0180:  # resource map: string index -> resource id
+            res_ids = list(struct.unpack_from(f"<{(csize - hsize) // 4}I", axml, pos + hsize))
+        elif ctype == 0x0102:  # start element
+            attr_start, attr_size, attr_count = struct.unpack_from("<HHH", axml, pos + hsize + 8)
+            for i in range(attr_count):
+                a = pos + hsize + attr_start + i * attr_size
+                name = struct.unpack_from("<I", axml, a + 4)[0]
+                if name < len(res_ids) and res_ids[name] == MIN_SDK_ATTR:
+                    dtype, value = struct.unpack_from("<BI", axml, a + 15)
+                    if dtype not in (0x10, 0x11):
+                        sys.exit(f"minSdkVersion isn't an int (type {dtype:#x})")
+                    if value < MIN_SDK:
+                        print(f"minSdkVersion {value} -> {MIN_SDK}")
+                        struct.pack_into("<I", out, a + 16, MIN_SDK)
+                    found += 1
+        pos += csize
+    if found != 1:
+        sys.exit(f"minSdkVersion found {found} times in AndroidManifest.xml")
+    return bytes(out)
 
 
 def uleb128(data: bytes, pos: int):
@@ -275,7 +312,7 @@ def main():
     print(f"manifest URL prefix: {head.decode()}")
     base_replace = {
         HEAD_FILE: head_file.replace(ORIGINAL_MANIFEST_HEAD, head),
-        "AndroidManifest.xml": disable_permissions(manifest),
+        "AndroidManifest.xml": raise_min_sdk(disable_permissions(manifest)),
     }
     if GAME.cfg.get("noPhoneCallListener"):
         with zipfile.ZipFile(UNPACKED / "base.apk") as z:
