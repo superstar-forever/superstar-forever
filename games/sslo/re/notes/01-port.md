@@ -70,9 +70,8 @@ A temporary autoplay patch (not in `patches.json`): `nop` at 0x149C084 in `Ingam
 `IngameView.IsAutoPlay` (0x2C1), the game's own auto mode. `Game.stageComplete` carries no auto flag, so the
 server treats it like a normal play.
 
-## Open
+## Known quirks
 
-- Grade-up and selling untested.
 - `PlaytimeAttendanceControl.Open` throws a NullReferenceException at the end of loading (likely the hidden
   play-time event row); loading continues.
 - The store's "Drop Rate" button does nothing (its web portal is gone).
