@@ -8,6 +8,7 @@ Supported so far:
 | SUPERSTAR OH MY GIRL | `ssomg` | 3.22.4 | `com.dalcomsoft.ssom` | 173 |
 | SUPERSTAR GFRIEND | `ssgf` | 2.12.4 | `com.dalcomsoft.ssg` | 116 |
 | SUPERSTAR LOONA | `sslo` | 3.12.4 | `com.dalcomsoft.sslo` | 91 |
+| SUPERSTAR WOOLLIM | `ssw` | 3.12.2 | `com.dalcomsoft.ssw` | 290 |
 
 This means all songs with an offline progression system, no in-app purchases, no ads,
 and all cosmetics unlocked right from the start.
@@ -32,7 +33,7 @@ The games themselves and any assets aren't included and need to be provided by t
 ## Build it yourself
 
 You need the original game (the version in the table above) and the files from its CDN,
-which are still online at the time of writing for SSOMG and SSGF.
+which are still online at the time of writing for SSOMG, SSGF and SSW.
 LOONA's CDN is gone: instead, you need a copy of the game's download cache from a phone that had
 downloaded everything (`Android/data/com.dalcomsoft.sslo/files/`).
 
@@ -44,7 +45,7 @@ Requirements:
   or set `BUNDLETOOL=/path/to/bundletool-all.jar`
 
 Steps, from the repository root. Every tool takes the game's id; the examples use `ssomg`,
-replace it with `ssgf` for SUPERSTAR GFRIEND or `sslo` for SUPERSTAR LOONA.
+replace it with `ssgf` for SUPERSTAR GFRIEND, `sslo` for SUPERSTAR LOONA or `ssw` for SUPERSTAR WOOLLIM.
 
 0. Install the Python packages into `.venv/` (once):
    ```bash
@@ -56,7 +57,7 @@ replace it with `ssgf` for SUPERSTAR GFRIEND or `sslo` for SUPERSTAR LOONA.
    tools/unpack.sh ssomg "original/SUPERSTAR OH MY GIRL 3.22.4.xapk"
    ```
 2. Download the game data into `cdn-mirror/<game>/`
-   (SSOMG: about 1.9 GB, 12,866 files; SSGF: about 0.7 GB, 5,340 files).
+   (SSOMG: about 1.9 GB, 12,866 files; SSGF: about 0.7 GB, 5,340 files; SSW: about 2.1 GB, 16,076 files).
    The list leaves out what only removed shop pages and hidden menus (events, missions, passes) use.
    Re-run the same command to resume or retry:
    ```bash
@@ -141,10 +142,11 @@ The reverse-engineering tools also need `il2cppdumper` and `aarch64-linux-gnu-ob
 
 ## Status
 
-All three games run fully offline from one `.apks` (game, server and data): auto-login, tutorial, lobby,
+All four games run fully offline from one `.apks` (game, server and data): auto-login, tutorial, lobby,
 all songs and scores, card progression with packs, and a shop reduced to card packs and the RP exchange.
 A news banner in the lobby opens a page in the phone's browser to back up the save as a file or restore it.
-Tested on a phone and an Android 17 emulator.
+Tested on a phone and an Android 17 emulator (SSW only on a phone: on the x86_64 emulator its table loading often fails,
+see `games/ssw/re/notes/01-port.md`).
 How the progression works: `games/ssomg/re/notes/06-progression.md`; per-game details in `games/<game>/re/notes/`.
 
 ## License

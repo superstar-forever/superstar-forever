@@ -654,29 +654,40 @@ impl Progression {
         (out, first_clear)
     }
 
-    /// Albums whose every song has a record on difficulty `liveThemes.minDifficulty` or higher with at least
-    /// `minStars` stars and `minScore` points (best stars and best score of that difficulty).
-    fn complete_albums(&self, s: &State) -> usize {
+    /// A song counts for live themes once it has a record on difficulty `liveThemes.minDifficulty` or higher
+    /// with at least `minStars` stars and `minScore` points (best stars and best score of that difficulty).
+    fn theme_song_passed(&self, s: &State, song: i64) -> bool {
         let c = &self.cfg["liveThemes"];
         let (min_diff, min_stars, min_score) = (
             c["minDifficulty"].as_i64().unwrap_or(1),
             c["minStars"].as_i64().unwrap_or(0),
             c["minScore"].as_i64().unwrap_or(0),
         );
-        let records = &s.save["records"];
-        let passed = |song: i64| {
-            (min_diff..=2).any(|d| {
-                let r = &records[format!("{song}_{d}")];
-                r.is_object()
-                    && r["stars"].as_i64().unwrap_or(0) >= min_stars
-                    && r["score"].as_i64().unwrap_or(0) >= min_score
-            })
-        };
-        self.group_songs.values().filter(|songs| songs.iter().all(|&m| passed(m))).count()
+        (min_diff..=2).any(|d| {
+            let r = &s.save["records"][format!("{song}_{d}")];
+            r.is_object() && r["stars"].as_i64().unwrap_or(0) >= min_stars && r["score"].as_i64().unwrap_or(0) >= min_score
+        })
     }
 
-    /// Live themes earned by completing albums (progression.json "liveThemes.unlocks": [{albums, theme}]),
-    /// each once: all its cards with their voices and moving photos. Returns the reward provides.
+    /// Albums (MusicData.groupData) whose every song counts (theme_song_passed).
+    fn complete_albums(&self, s: &State) -> usize {
+        self.group_songs.values().filter(|songs| songs.iter().all(|&m| self.theme_song_passed(s, m))).count()
+    }
+
+    /// Songs of the given groups (MusicData.groupData; in SSW a group is an artist) that count.
+    fn passed_group_songs(&self, s: &State, groups: &[i64]) -> usize {
+        groups
+            .iter()
+            .filter_map(|g| self.group_songs.get(g))
+            .flatten()
+            .filter(|&&m| self.theme_song_passed(s, m))
+            .count()
+    }
+
+    /// Live themes earned by playing (progression.json "liveThemes.unlocks"), each once: all its cards with their
+    /// voices and moving photos. An unlock is either {albums, theme} (that many complete albums, GFriend) or
+    /// {groups, songs, theme} (that many counting songs of these groups, SSW's per-artist themes).
+    /// Returns the reward provides.
     pub fn live_theme_unlocks(&self, s: &mut State, tag: &str) -> Vec<Value> {
         let mut out = Vec::new();
         let unlocks = self.cfg["liveThemes"]["unlocks"].as_array().cloned().unwrap_or_default();
@@ -687,7 +698,14 @@ impl Progression {
         for u in unlocks {
             let theme = int(&u["theme"]);
             let done = s.save["claimed"]["liveThemes"].as_array().is_some_and(|a| a.iter().any(|t| t.as_i64() == Some(theme)));
-            if done || albums < u["albums"].as_i64().unwrap_or(i64::MAX) {
+            let reached = match u["groups"].as_array() {
+                Some(groups) => {
+                    let groups: Vec<i64> = groups.iter().filter_map(|g| g.as_i64()).collect();
+                    self.passed_group_songs(s, &groups) as i64 >= u["songs"].as_i64().unwrap_or(i64::MAX)
+                }
+                None => albums >= u["albums"].as_i64().unwrap_or(i64::MAX),
+            };
+            if done || !reached {
                 continue;
             }
             let Some(cards) = self.live_themes.get(&theme) else { continue };

@@ -1,0 +1,42 @@
+{
+  "AttendanceManagementData": {
+    "hash": "c522c60e0ed51ce1",
+    "version": 1276
+  },
+  "DiamondStoreData": {
+    "hash": "4f53cda18c2baa0c",
+    "version": 1479
+  },
+  "GameConfigData": {
+    "hash": "7404a733d8242e12",
+    "version": 1479
+  },
+  "HeadphoneStoreData": {
+    "hash": "4f53cda18c2baa0c",
+    "version": 1479
+  },
+  "PopupStoreData": {
+    "hash": "4f53cda18c2baa0c",
+    "version": 1479
+  },
+  "RecommendStoreData": {
+    "hash": "4f53cda18c2baa0c",
+    "version": 1483
+  },
+  "SpecialStoreData": {
+    "hash": "4f53cda18c2baa0c",
+    "version": 1479
+  },
+  "StarPassStoreData": {
+    "hash": "4f53cda18c2baa0c",
+    "version": 1447
+  },
+  "StoreHomeData": {
+    "hash": "4f53cda18c2baa0c",
+    "version": 1277
+  },
+  "StoreMenuData": {
+    "hash": "61e1ed7738070323",
+    "version": 1277
+  }
+}

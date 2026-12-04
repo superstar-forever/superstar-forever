@@ -1,0 +1,101 @@
+{
+  "_comment": "Changes to master data tables, applied by tools/build-server-data.py. Keys are table names from the asset context (a.json). A rule either sets fields on every row matching 'match' ({\"match\": ..., \"set\": ...}) or removes those rows ({\"match\": ..., \"remove\": true}; an empty match removes all rows). A list as a match value means 'any of these'. Changed tables get their version bumped, so installed games re-download them.",
+  "AttendanceManagementData": [
+    {
+      "_why": "Row 1 runs the daily play time event (playtimeAttendanceCode 1, until 2099), as in SSOMG and LOONA (row 2 there): rewards for 5-60 minutes of play per day, reset at midnight. Hidden offline (daily reset, the play time is counted on the phone); a missing code means 'no event'.",
+      "match": {
+        "code": 1
+      },
+      "set": {
+        "playtimeAttendanceCode": null
+      }
+    }
+  ],
+  "StoreMenuData": [
+    {
+      "_why": "Store home (0), real-money packages (100-103), yearly premium pack (2002, already locked), diamonds (3000), headphones (3002), MIC (3003, locked), special offers, card selectors and artist/group vouchers (4000-4003: paid with tickets that offline never awards), My Store (6000), basic artist pack (8000, locked and empty), inventory expansion (9000; the inventory size is set by the server, progression.json), pop-up shop (10000). Kept: card packs (2000/2001), RP exchange (3001), lobby wallpapers (7000-7003), artist packs (8001). A store type without a tab opens the card packs (libil2cpp store-missing-tab-no-crash, store-fallback-card-packs-*).",
+      "match": {
+        "code": [
+          0,
+          100,
+          101,
+          102,
+          103,
+          2002,
+          3000,
+          3002,
+          3003,
+          4000,
+          4001,
+          4002,
+          4003,
+          6000,
+          8000,
+          9000,
+          10000
+        ]
+      },
+      "remove": true
+    }
+  ],
+  "StoreHomeData": [
+    {
+      "_why": "Store home banners (real-money offers).",
+      "match": {},
+      "remove": true
+    }
+  ],
+  "RecommendStoreData": [
+    {
+      "_why": "Real-money packages.",
+      "match": {},
+      "remove": true
+    }
+  ],
+  "DiamondStoreData": [
+    {
+      "_why": "Diamonds for real money.",
+      "match": {},
+      "remove": true
+    }
+  ],
+  "PopupStoreData": [
+    {
+      "_why": "Real-money popup offers.",
+      "match": {},
+      "remove": true
+    }
+  ],
+  "StarPassStoreData": [
+    {
+      "_why": "Real-money star passes.",
+      "match": {},
+      "remove": true
+    }
+  ],
+  "HeadphoneStoreData": [
+    {
+      "_why": "Headphones (stamina) are unlimited offline.",
+      "match": {},
+      "remove": true
+    }
+  ],
+  "SpecialStoreData": [
+    {
+      "_why": "Theme exchangers, power-up cards, card selectors and artist/group vouchers, paid with tickets that offline never awards (tabs 4000-4003 are removed).",
+      "match": {},
+      "remove": true
+    }
+  ],
+  "GameConfigData": [
+    {
+      "_why": "LOBBY_BG_SLIDE_MAX_COUNT (60010): how many wallpapers the lobby can rotate through, 10. Raised to 100; all wallpapers are owned offline and the server stores any number (Account.changeLobbyBgList).",
+      "match": {
+        "code": 60010
+      },
+      "set": {
+        "integerValue": 100
+      }
+    }
+  ]
+}

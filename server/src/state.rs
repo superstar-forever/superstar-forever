@@ -48,6 +48,12 @@ impl State {
         if let Some(save) = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
             if save["version"].as_i64().unwrap_or(1) >= SAVE_VERSION {
                 let mut state = State { path, save };
+                // Player fields the config adds (progression.json "start.player"), for saves made before them.
+                if let (Some(extra), Some(player)) = (prog.cfg()["start"]["player"].as_object(), state.save["player"].as_object_mut()) {
+                    for (k, v) in extra.iter().filter(|(k, _)| !k.starts_with('_')) {
+                        player.entry(k.clone()).or_insert_with(|| v.clone());
+                    }
+                }
                 // Inventory size comes from the config (no expansion purchases offline).
                 state.save["player"]["maxCardInvenCount"] = prog.cfg()["start"]["maxCardInventory"].clone();
                 // Earlier versions put the starter pack in the save at creation.
@@ -87,6 +93,12 @@ impl State {
         player.insert("device".into(), json!(2)); // Channel.ANDROID
         player.insert("maxCardInvenCount".into(), start["maxCardInventory"].clone());
         player.insert("lastLogin".into(), json!(created));
+        // Game-specific player fields (progression.json "start.player"), e.g. SSW's musicBattleCode.
+        if let Some(extra) = start["player"].as_object() {
+            for (k, v) in extra.iter().filter(|(k, _)| !k.starts_with('_')) {
+                player.insert(k.clone(), v.clone());
+            }
+        }
         // Everything is kept in the "free" balances; paid balances stay 0.
         for (paid, free, key) in [("rhythmPoint", "freeRhythmPoint", "rhythmPoint"),
                                   ("diamond", "freeDiamond", "diamond"),

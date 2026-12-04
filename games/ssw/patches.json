@@ -1,0 +1,492 @@
+{
+  "target": "unpacked/arm64/lib/arm64-v8a/libil2cpp.so",
+  "game_version": "3.12.2 (65)",
+  "patches": [
+    {
+      "name": "no-ad-sdk",
+      "description": "GoogleMobileAdsScript.InitADX(OnComplete) returns immediately: the ADX ad SDK (and its GDPR consent form) is never initialized, and the reward ads are never preloaded. In SSW the only caller is TitleScene.SetStateLoadingDone (on mobile platforms), which passes a null callback.",
+      "va": "0x1E89874",
+      "file_offset": "0x1E89874",
+      "original": "f50f1df8",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "grant-all-permissions",
+      "description": "NetworkControl.CheckPermission(permission, callback) invokes the callback right away (if not null): the game never asks for phone/storage/media permissions. Its callers are NetworkControl.CheckServerStatus's lambdas and its own retry lambda. Unity 2020's delegate layout differs from 2022's, so this calls System.Action.Invoke instead of reading the delegate's fields.",
+      "va": "0x1D84C2C",
+      "file_offset": "0x1D84C2C",
+      "original": "f70f1cf8f65701a9f44f02a9fd7b03a9fdc30091",
+      "patched": "810000b4e00301aae1031faae0dfe317c0035fd6",
+      "asm": "cbz x1, 0x1D84C3C; mov x0, x1; mov x1, xzr; b System.Action$$Invoke (0x167CBB8); ret"
+    },
+    {
+      "name": "no-tapjoy",
+      "description": "TrackingControl.Open(versionString) skips Tapjoy.Connect (with the game's SDK key) and its connect success/failure handlers, continuing where it sets TrackingControl.initFireBase. Unlike LOONA (ret at the entry), SSW's Open also starts the InitFireBase coroutine, which waits for that flag and then calls FirebaseControl.Initialize (LOONA does that from TitleScene.SetSDKInitialize), so Firebase is still initialized as in LOONA. The rest only registers TJPlacement event handlers (managed events, no SDK call). Offline there are no offerwalls, and the SDK would contact Tapjoy's servers.",
+      "va": "0x21707D4",
+      "file_offset": "0x21707D4",
+      "original": "a7000094",
+      "patched": "1f000014",
+      "asm": "b 0x2170850 (was bl TrackingControl.GetSDKKey)"
+    },
+    {
+      "name": "no-tapjoy-autoconnect",
+      "description": "TapjoyComponent.ConnectInternal returns false (not connected) without calling the native SDK, so the component's own connect on Start doesn't reach Tapjoy's servers either.",
+      "va": "0x1A4EF1C",
+      "file_offset": "0x1A4EF1C",
+      "original": "ff4301d1f85f01a9",
+      "patched": "00008052c0035fd6",
+      "asm": "mov w0, #0; ret"
+    },
+    {
+      "name": "no-facebook",
+      "description": "FacebookControl.Init returns at once (called from its Start and Open): no FB.Init and FB.ActivateApp, so the Facebook SDK doesn't contact Facebook's Graph API (offline there's no Facebook sign-in). The SDK's own auto-init (FacebookInitProvider) already fails without the manifest's settings it needs.",
+      "va": "0x1E70E4C",
+      "file_offset": "0x1E70E4C",
+      "original": "f657bda9",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "account-always-exists",
+      "description": "LoginControl.get_AccountCode: PlayerPrefs.GetString(\"vjckkjd\", \"\") gets the key itself as default instead of \"\". A fresh install therefore has a non-empty account code and the title screen goes straight to auto-login (no guest/nickname popups). The server accepts any credentials.",
+      "va": "0x1C480F0",
+      "file_offset": "0x1C480F0",
+      "original": "210140f9",
+      "patched": "010140f9",
+      "asm": "ldr x1, [x8]  (was ldr x1, [x9])"
+    },
+    {
+      "name": "login-always-available",
+      "description": "LoginControl.get_IsLoginAvailable (stored auth object ID \"gsdkln23r8yu9\" != 0) returns true. TitleScene.SetStateNetworkStatusCheck then goes straight to SetStateIntro (skipping the language selection) and the title treats the account as usable on a fresh install.",
+      "va": "0x1C480FC",
+      "file_offset": "0x1C480FC",
+      "original": "fd7bbfa9fd030091",
+      "patched": "20008052c0035fd6",
+      "asm": "mov w0, #1; ret"
+    },
+    {
+      "name": "skip-terms",
+      "description": "TitleScene.SetStateTermsAndPolicy() branches to SetStateTutorial(), which is what it does when terms were already accepted (NetworkControl.IsTermsAndPolicy): no terms/privacy screen. The rest of its body is dead and holds default-language-helper.",
+      "va": "0x1B79AD4",
+      "file_offset": "0x1B79AD4",
+      "original": "f50f1df8",
+      "patched": "82000014",
+      "asm": "b 0x1B79CDC"
+    },
+    {
+      "name": "default-language-helper",
+      "description": "Helper for default-language-from-device (in the dead body of TitleScene.SetStateTermsAndPolicy, skipped by skip-terms): returns LanguageConvert.ConvertLanguage(Application.systemLanguage), the same call TitleScene.SetStateSelectLanguage makes.",
+      "va": "0x1B79AD8",
+      "file_offset": "0x1B79AD8",
+      "original": "f44f01a9fd7b02a9fd830091d4c900d088624339f30300aa08030037",
+      "patched": "fd7bbfa9e0031faa6d1beb97e1031faa31270f94fd7bc1a8c0035fd6",
+      "asm": "stp x29, x30, [sp, #-16]!; mov x0, xzr; bl Application.get_systemLanguage (0x1640894); mov x1, xzr; bl LanguageConvert.ConvertLanguage (0x1F437AC); ldp x29, x30, [sp], #16; ret"
+    },
+    {
+      "name": "default-language-from-device",
+      "description": "LocaleControl.get_LanguageCode: PlayerPrefs 'language' defaults to the device language instead of the build language. The original game set it from the device in TitleScene.SetStateSelectLanguage, which is skipped once login-always-available is on; a language chosen in the settings is still kept.",
+      "va": "0x1C41280",
+      "file_offset": "0x1C41280",
+      "original": "e3defa97",
+      "patched": "16e2fc97",
+      "asm": "bl 0x1B79AD8 (default-language-helper; was bl VersionControl.get_BuildLanguage)"
+    },
+    {
+      "name": "skip-download-confirm",
+      "description": "AssetControl.OnDownloadConfirm: instead of ViewControl.OpenLocalePopup(53, message, callback), invoke the callback (Action<bool> in x20, the cached <>c.<OnDownloadConfirm>b__82_0) with isOk=true, so the 'N MB of resources will be downloaded' confirmation never shows and the download starts right away. The function then returns normally.",
+      "va": "0x1B2700C",
+      "file_offset": "0x1B2700C",
+      "original": "a0068052e10313aae20314aae3031faa218fff97",
+      "patched": "e00314aa21008052e2031faa69ae1b941f2003d5",
+      "asm": "mov x0, x20; mov w1, #1; mov x2, xzr; bl System.Action<bool>$$Invoke (0x22129BC); nop"
+    },
+    {
+      "name": "skip-extra-download-confirm",
+      "description": "AssetDownloader.ShowDownloadPopup (async; called by AssetControl.StartResourceDownload): instead of ViewControl.OpenLocalePopup(53, message, callback), invoke the callback (<ShowDownloadPopup>b__0; in x22 in SSW, x21 in LOONA) with isOk=true. That sets the result and clears the wait flag, so the following TaskUtil.WaitUntil returns at once with true. Second path of the same confirmation as skip-download-confirm.",
+      "va": "0x1B90024",
+      "file_offset": "0x1B90024",
+      "original": "a0068052e10315aae20316aae3031faa1bebfd97",
+      "patched": "e00316aa21008052e2031faa630a1a941f2003d5",
+      "asm": "mov x0, x22; mov w1, #1; mov x2, xzr; bl System.Action<bool>$$Invoke (0x22129BC); nop"
+    },
+    {
+      "name": "no-login-queue",
+      "description": "TitleScene.RequestSequentialLogin(callback) invokes the callback right away: no login queue check at ssw-login.dalcomsoft.net (the host is gone; the game would wait forever). Only caller: TitleScene.SetStateLoadingDone.",
+      "va": "0x1B7ABF0",
+      "file_offset": "0x1B7ABF0",
+      "original": "f50f1df8f44f01a9fd7b02a9fd830091d3c900b0",
+      "patched": "810000b4e00301aae1031faaef07ec17c0035fd6",
+      "asm": "cbz x1, 0x1B7AC00; mov x0, x1; mov x1, xzr; b System.Action$$Invoke (0x167CBB8); ret"
+    },
+    {
+      "name": "title-skip-login-select",
+      "description": "TitleScene.SetStateSelectLogin(this, toggleIndex) branches straight to SetStateGuestLogin(this), so the login-method popup (guest/membership/Google/Facebook/Apple/Dalcom) never shows. Fallback; with account-always-exists and login-always-available it isn't reached.",
+      "va": "0x1B7BCB8",
+      "file_offset": "0x1B7BCB8",
+      "original": "f50f1df8",
+      "patched": "0bf7ff17",
+      "asm": "b 0x1B798E4"
+    },
+    {
+      "name": "no-artist-pack-download-at-login",
+      "description": "LoginControl.LoginStep23 callback (<>c__DisplayClass175_0.<LoginStep23>b__0 in SSW, DisplayClass166_0 in LOONA): if the equipped artist pack isn't fully in the download cache (ArtistPackDataControl.Data.IsInstalledAll), the original downloads it during the loading screen (AssetControl.DownloadArtistPack), which waits for a confirmation that can't be shown there (hang after Store.getMyArtistPack in SSOMG). Always continue with LoginStep24 instead.",
+      "va": "0x1F082C4",
+      "file_offset": "0x1F082C4",
+      "original": "40020036",
+      "patched": "1f2003d5",
+      "asm": "nop (was: tbz w0, #0, 0x1F0830C)"
+    },
+    {
+      "name": "skip-tutorial-proceed-dialog",
+      "description": "TutorialAssist.OpenAccountConfirmPopup: the end-of-tutorial dialog 'Do you wish to proceed? (Reset Nickname & Cards / Proceed)' is skipped by calling its callback <OpenAccountConfirmPopup>b__9_0(this, isOk: true) directly, i.e. Proceed (sets LoginControl's flag at 0x58 and completes the tutorial step; in SSW through TutorialAssist.Complete(false) instead of an inlined CompleteCallback invoke). The reset path re-logs in and hangs with our server (SSOMG).",
+      "va": "0x2172A28",
+      "file_offset": "0x2172A28",
+      "original": "f85fbca9f65701a9",
+      "patched": "21008052e0010014",
+      "asm": "mov w1, #1; b 0x21731AC (<OpenAccountConfirmPopup>b__9_0)"
+    },
+    {
+      "name": "lobby-skip-ad-info",
+      "description": "LobbyScene.<SetStateAdInfo>b__13_0 (b__21_0 in LOONA; reply to Promotion.getAdminInfo via ADControl.GetAdminInfo): always take the path the game uses when the request failed and go on with SetStateTakeHeadphone. The success path calls ADControl.IsEnabled and sceneView.Hide() (vtable slot 7 of LobbyView), which is what left SSGF's lobby empty. Same code as LOONA.",
+      "va": "0x1C3D140",
+      "file_offset": "0x1C3D140",
+      "original": "21020054",
+      "patched": "11000014",
+      "asm": "b 0x1C3D184 (was: b.ne 0x1C3D184)"
+    },
+    {
+      "name": "skip-attendance-popup",
+      "description": "AttendanceAssist.OpenAttendancePopup(this, isChanged) branches to AttendanceAssist.Complete(this, isChanged): the daily attendance popup is skipped (its table ends long before today, in SSOMG it crashed) and the lobby flow continues.",
+      "va": "0x1E8FF04",
+      "file_offset": "0x1E8FF04",
+      "original": "ffc301d1",
+      "patched": "6dfdff17",
+      "asm": "b 0x1E8F4B8"
+    },
+    {
+      "name": "no-dalcom-account-event",
+      "description": "LobbyScene.SetDalcomAccountEvent() branches to SetStateUpdateNotice(), its next step: the Dalcom account promo popup in the lobby never shows.",
+      "va": "0x1C37DBC",
+      "file_offset": "0x1C37DBC",
+      "original": "f50f1df8",
+      "patched": "93000014",
+      "asm": "b 0x1C38008"
+    },
+    {
+      "name": "skip-song-download-confirm",
+      "description": "InstallMusicAssist.OpenDownloadConfirmPopup(this, md, fileSize) branches to OpenInstallMusicPopup(this, md), what its Download button (<>c__DisplayClass9_0.<OpenDownloadConfirmPopup>b__1, when its result flag is set) does: songs that aren't cached yet download without asking. The rest of its body is left to the UI patches.",
+      "va": "0x1E5125C",
+      "file_offset": "0x1E5125C",
+      "original": "e80f1bfc",
+      "patched": "0a010014",
+      "asm": "b 0x1E51684"
+    },
+    {
+      "name": "no-login-queue-leave",
+      "description": "LoginControl.SequentialLoginCancel() (called by SystemControl.AppSuspend) returns immediately instead of telling ssw-login.dalcomsoft.net that we left the queue.",
+      "va": "0x1C497B8",
+      "file_offset": "0x1C497B8",
+      "original": "f70f1cf8",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "no-restart-after-background",
+      "description": "SystemControl.CheckRestart() returns false: resuming the app after a long time in the background no longer restarts the game at the title screen (only caller: SystemControl.AppResume). Offline there is no session to refresh.",
+      "va": "0x1B6D0AC",
+      "file_offset": "0x1B6D0AC",
+      "original": "ffc300d1f44f01a9",
+      "patched": "e0031f2ac0035fd6",
+      "asm": "mov w0, wzr; ret"
+    },
+    {
+      "name": "hide-parent-helper",
+      "description": "Helpers for the menu, settings and store patches, in the dead body of InstallMusicAssist.OpenDownloadConfirmPopup(md, fileSize) after its first instruction (skip-song-download-confirm branches away at the entry). At 0x1E51260: x0 = a component, deactivates its parent GameObject. At 0x1E512A4: same for the grandparent (the label's parent is a 'Base' child of the button). Null-safe; preserves x19-x28. Same code and layout as LOONA's (calls Component.get_transform 0x164567C, Transform.get_parent 0x1209F64, Component.get_gameObject 0x16456BC, GameObject.SetActive 0x1649A90). Used by hide-menu-attendance, hide-menu-notice, hide-settings-dalcom-id (parent) and hide-popup-shop-button (grandparent).",
+      "va": "0x1E51260",
+      "file_offset": "0x1E51260",
+      "original": "f85f01a9f65702a9f44f03a9fd7b04a9fd03019133b3009068a64239081ca04ef40301aaf50300aae8040037a09d0090009040f99066ac97409e0090005c41f98d66ac97609d00d0005447f98a66ac97c09c00b000f044f98766ac97c09e00d0004c40f9",
+      "patched": "fe4fbfa9c00100b4e1031faa04d1df97600100b4e1031faa3be3ce97000100b4e1031faa0ed1df97a00000b4e1031f2ae2031faafe4fc1a8fee1df17fe4fc1a8c0035fd6fe4fbfa9a0ffffb4e1031faaf3d0df9740ffffb4e1031faa2ae3ce97ecffff17",
+      "asm": "0x1E51260 hide_parent: stp x30, x19, [sp, #-16]!; cbz x0, ret; bl Component.get_transform; common: cbz x0, ret; bl Transform.get_parent; cbz x0, ret; bl Component.get_gameObject; cbz x0, ret; mov w1, wzr; mov x2, xzr; ldp; b GameObject.SetActive; ret: ldp; ret | 0x1E512A4 hide_grandparent: stp; cbz x0, ret; bl Component.get_transform; cbz x0, ret; bl Transform.get_parent; b common"
+    },
+    {
+      "name": "hide-menu-attendance",
+      "description": "TopView.SetMoreButton: instead of setting the Attendance label (attendanceText, TopView/Option/BtnMore/Opened/Grid/Attendance/Text), hide its parent, the Attendance button in the ☰ menu (attendance is skipped offline).",
+      "va": "0x1B84900",
+      "file_offset": "0x1B84900",
+      "original": "a0c240f9c00400b4080040f9e10318aa09f542f902f942f920013fd6",
+      "patched": "a0c240f957320b941f2003d51f2003d51f2003d51f2003d51f2003d5",
+      "asm": "ldr x0, [x21, #384]; bl hide-parent-helper (0x1E51260); nop x5"
+    },
+    {
+      "name": "hide-menu-notice",
+      "description": "TopView.SetMoreButton: instead of setting the Notice label (noticeText, .../Grid/UpdateNotice/Text), hide its parent, the News/Notice button in the ☰ menu (there is no news offline).",
+      "va": "0x1B8491C",
+      "file_offset": "0x1B8491C",
+      "original": "a0c640f9e00300b4080040f9e10317aa09f542f902f942f920013fd6",
+      "patched": "a0c640f950320b941f2003d51f2003d51f2003d51f2003d51f2003d5",
+      "asm": "ldr x0, [x21, #392]; bl hide-parent-helper (0x1E51260); nop x5"
+    },
+    {
+      "name": "hide-message-button",
+      "description": "TopView.RefreshMessageButton(isShow): always hide the Message button in the top bar. The post box has no content offline.",
+      "va": "0x1B836E4",
+      "file_offset": "0x1B836E4",
+      "original": "21000012",
+      "patched": "e1031f2a",
+      "asm": "mov w1, wzr (was: and w1, w1, #1)"
+    },
+    {
+      "name": "hide-message-button-1",
+      "description": "TopViewControl.UpdateScene: the inlined copy of RefreshMessageButton for one scene type shows the Message button; hide it instead. The post box has no content offline.",
+      "va": "0x1B867E8",
+      "file_offset": "0x1B867E8",
+      "original": "e1030032",
+      "patched": "e1031f2a",
+      "asm": "mov w1, wzr (was: orr w1, wzr, #1)"
+    },
+    {
+      "name": "hide-message-button-2",
+      "description": "TopViewControl.UpdateScene: the inlined copy of RefreshMessageButton for one scene type (the one that also sets TouchLockEnable) shows the Message button; hide it instead. The post box has no content offline.",
+      "va": "0x1B86B94",
+      "file_offset": "0x1B86B94",
+      "original": "e1030032",
+      "patched": "e1031f2a",
+      "asm": "mov w1, wzr (was: orr w1, wzr, #1)"
+    },
+    {
+      "name": "hide-message-button-3",
+      "description": "TopViewControl.UpdateScene: the inlined copy of RefreshMessageButton for one scene type (the one that opens a video) shows the Message button; hide it instead. The post box has no content offline. In SSW this block comes before hide-message-button-2's in the binary.",
+      "va": "0x1B868E8",
+      "file_offset": "0x1B868E8",
+      "original": "e1030032",
+      "patched": "e1031f2a",
+      "asm": "mov w1, wzr (was: orr w1, wzr, #1)"
+    },
+    {
+      "name": "settings-noop-OnEventSignup",
+      "description": "SettingAssist.OnEventSignup(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBA088",
+      "file_offset": "0x1FBA088",
+      "original": "f657bda9",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventRegularSignup",
+      "description": "SettingAssist.OnEventRegularSignup(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBA21C",
+      "file_offset": "0x1FBA21C",
+      "original": "f50f1df8",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventRegularGoogleSignup",
+      "description": "SettingAssist.OnEventRegularGoogleSignup(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBA330",
+      "file_offset": "0x1FBA330",
+      "original": "f50f1df8",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventRegularFacebookSignup",
+      "description": "SettingAssist.OnEventRegularFacebookSignup(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBA4AC",
+      "file_offset": "0x1FBA4AC",
+      "original": "f50f1df8",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventRegularAppleSignup",
+      "description": "SettingAssist.OnEventRegularAppleSignup(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBA62C",
+      "file_offset": "0x1FBA62C",
+      "original": "f50f1df8",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventLogout",
+      "description": "SettingAssist.OnEventLogout(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBB0A4",
+      "file_offset": "0x1FBB0A4",
+      "original": "f50f1df8",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventLeave",
+      "description": "SettingAssist.OnEventLeave(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBB220",
+      "file_offset": "0x1FBB220",
+      "original": "f657bda9",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventDalcomAccountMyGame",
+      "description": "SettingAssist.OnEventDalcomAccountMyGame(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBB834",
+      "file_offset": "0x1FBB834",
+      "original": "f50f1df8",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventDalcomAccountInfo",
+      "description": "SettingAssist.OnEventDalcomAccountInfo(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBBA28",
+      "file_offset": "0x1FBBA28",
+      "original": "f50f1df8",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventDalcomAccountJoin",
+      "description": "SettingAssist.OnEventDalcomAccountJoin(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBBBA4",
+      "file_offset": "0x1FBBBA4",
+      "original": "f657bda9",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventDalcomAccountSignout",
+      "description": "SettingAssist.OnEventDalcomAccountSignout(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBBE40",
+      "file_offset": "0x1FBBE40",
+      "original": "f85fbca9",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventGoogleSignout",
+      "description": "SettingAssist.OnEventGoogleSignout(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBC7E0",
+      "file_offset": "0x1FBC7E0",
+      "original": "f85fbca9",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventFacebookSignout",
+      "description": "SettingAssist.OnEventFacebookSignout(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBCF4C",
+      "file_offset": "0x1FBCF4C",
+      "original": "f85fbca9",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "settings-noop-OnEventAppleSignout",
+      "description": "SettingAssist.OnEventAppleSignout(Popup) returns immediately: account signup/link/logout/leave buttons in Settings do nothing.",
+      "va": "0x1FBD6B8",
+      "file_offset": "0x1FBD6B8",
+      "original": "f85fbca9",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "hide-settings-account",
+      "description": "InfoAccountView.Refresh (the account box in Settings, LayoutAccount: guest info, sign in, sign up, delete account; the regular Dalcom/Google/Facebook/Apple variants) deactivates its own GameObject instead of filling it in. Only caller: SettingPopup.OnRefresh. There are no accounts offline; the buttons were already no-ops (settings-noop-*).",
+      "va": "0x1CD1EE0",
+      "file_offset": "0x1CD1EE0",
+      "original": "fa67bba9f85f01a9f65702a9f44f03a9fd7b04a9fd03019115bf00d0a82a7e39f30301aa",
+      "patched": "fe4fbfa9e1031faaf5cde597fe4fc1a8800000b4e1031f2ae2031faae5dee517c0035fd6",
+      "asm": "stp x30, x19, [sp, #-16]!; mov x1, xzr; bl Component.get_gameObject; ldp; cbz x0 -> ret; mov w1, wzr; mov x2, xzr; b GameObject.SetActive (tail call); ret"
+    },
+    {
+      "name": "hide-settings-dalcom-id",
+      "description": "SettingPopup.OnBuild: instead of setting the Dalcom ID header (joinDalcomAccountHeader = .../-LayoutFunctions/DalcomAccount/Desc1), hide its parent DalcomAccount, the whole Dalcom account block at the top of Settings (its title accountTitle = DalcomAccount/Title/Text, Desc1 and Desc2). In WOOLLIM, as in LOONA, this block is the account section's header, so this also covers SSOMG's hide-settings-account-title.",
+      "va": "0x1FC2864",
+      "file_offset": "0x1FC2864",
+      "original": "a80240f9883c00b4608e40f9403c00b4090040f9014140f928f542f922f942f900013fd6",
+      "patched": "608e40f97e3afa971f2003d51f2003d51f2003d51f2003d51f2003d51f2003d51f2003d5",
+      "asm": "ldr x0, [x19, #280]; bl hide-parent-helper (0x1E51260); nop x7 (was: params null check; joinDalcomAccountHeader.set_text(params[128]))"
+    },
+    {
+      "name": "store-missing-tab-no-crash",
+      "description": "StoreAssist.Start(type, code=-1): the tab for a store type is looked up with StoreMenuControl.MapStoreType (Dictionary<short,short>).get_Item, which throws KeyNotFoundException when no tab of that type exists (diamonds, headphones, home, ... after the StoreMenuData override). Call TryGetValue(type, out display.code) instead (same class, so get_Item's MethodInfo works as the method argument; the display class is in x25 here); a missing type leaves code 0, which StorePopup.SetState(short) then resolves through its fallback (store-fallback-card-packs-by-code).",
+      "va": "0x1BA59B8",
+      "file_offset": "0x1BA59B8",
+      "original": "020140f952c02694204b0079",
+      "patched": "030140f922930091a7c72694",
+      "asm": "ldr x3, [x8]; add x2, x25, #36; bl Dictionary<short,short>.TryGetValue (0x255785C) (was: ldr x2, [x8]; bl get_Item; strh w0, [x25, #36])"
+    },
+    {
+      "name": "store-fallback-card-packs-by-code",
+      "description": "StorePopup.SetState(short code): when no tab with that code exists, it falls back to the first tab of store type 0 (NewBanner, the store home), which the StoreMenuData override removes. Fall back to type 3 (CardPack, tab 2000) instead.",
+      "va": "0x1E23A20",
+      "file_offset": "0x1E23A20",
+      "original": "e1031f2a",
+      "patched": "61008052",
+      "asm": "mov w1, #3 (was: mov w1, wzr)"
+    },
+    {
+      "name": "store-fallback-card-packs-by-type",
+      "description": "StorePopup.SetState(StorePopup.TYPE type): when no tab of that type exists, it falls back to type 0 (NewBanner, the store home, removed). Fall back to type 3 (CardPack, tab 2000) instead.",
+      "va": "0x1E2659C",
+      "file_offset": "0x1E2659C",
+      "original": "e1031f2a",
+      "patched": "61008052",
+      "asm": "mov w1, #3 (was: mov w1, wzr)"
+    },
+    {
+      "name": "hide-popup-shop-button",
+      "description": "StorePopup.OnBuild: instead of setting the Pop-up Shop button's label (popupStoreText, assumed at Popup_Store/Area/Contents/BtnPopupStore/Base/popupStoreText as in LOONA), hide its grandparent BtnPopupStore, the whole button including its TouchArea. The pop-up shop only had real-money offers (PopupStoreData emptied, tab 10000 removed). Needs hide-parent-helper's hide_grandparent at 0x1E512A4.",
+      "va": "0x1E23640",
+      "file_offset": "0x1E23640",
+      "original": "684e41f9681900b4603e41f9201900b4090040f9016540f928f542f922f942f900013fd6",
+      "patched": "603e41f918b700941f2003d51f2003d51f2003d51f2003d51f2003d51f2003d51f2003d5",
+      "asm": "ldr x0, [x19, #632]; bl hide_grandparent (0x1E512A4); nop x7 (was: params null check; popupStoreText.set_text(params.popupStoreText))"
+    },
+    {
+      "name": "store-no-ad-button-refresh",
+      "description": "StoreAssist.RefreshAdButton returns at once. It reads the ad data (ADControl.GetData), which is empty with the ad SDK off (no-ad-sdk), and threw a NullReferenceException in the store popup's loaded callback (seen in LOONA), so the store stayed locked to input. There are no ads offline.",
+      "va": "0x1BAD62C",
+      "file_offset": "0x1BAD62C",
+      "original": "f70f1cf8",
+      "patched": "c0035fd6",
+      "asm": "ret"
+    },
+    {
+      "name": "avpro-use-mediaplayer",
+      "description": "MediaPlayer.CreatePlatformMediaPlayer creates AVPro Video's Android player with VideoApi.MediaPlayer (1), Android's own player, instead of each player's setting (ExoPlayer, the bundled 2.8.4 from 2018). With ExoPlayer, LOONA crashed on a newer phone (Android 17, Adreno 750) during the first download: in the GPU driver right after the title video started, or with heap corruption (Scudo) on a binder thread. With AVPro switched off completely it ran through, and with MediaPlayer everything works, videos included.",
+      "va": "0x1C5F618",
+      "file_offset": "0x1C5F618",
+      "original": "162140b9",
+      "patched": "36008052",
+      "asm": "mov w22, #1 (was: ldr w22, [x8, #32])"
+    },
+    {
+      "name": "no-in-app-purchase-init",
+      "description": "StoreControl.InAppInitialize(timeout, callback) (login) calls its callback with READ_PRODUCT_INFOS_RESULT.Ok right away instead of initializing Google Play Billing and querying the products. Where Play answers SERVICE_UNAVAILABLE (seen with LOONA on a Pixel 5 with Android 14), the game retried forever and the login hung. There is nothing to buy offline.",
+      "va": "0x1BB7558",
+      "file_offset": "0x1BB7558",
+      "original": "ff8305d1e923106dfc8b00f9f85f12a9f65713a9",
+      "patched": "800000b4e1031f2ae2031faa5f7b1914c0035fd6",
+      "asm": "cbz x0, ret; mov w1, wzr; mov x2, xzr; b System.Action<READ_PRODUCT_INFOS_RESULT>$$Invoke (0x22162E0); ret"
+    },
+    {
+      "name": "open-url-without-network-check",
+      "description": "UriExecuteControl.OpenUrlSafe skips the NetworkStatusCheck.CheckStatus() result, so a news banner's link (the save page on the server inside the app) opens on a phone without internet instead of showing the \"network not connected\" popup.",
+      "va": "0x1AF371C",
+      "file_offset": "0x1AF371C",
+      "original": "e0040036",
+      "patched": "1f2003d5",
+      "asm": "nop"
+    },
+    {
+      "name": "hide-lobby-event-league",
+      "description": "LobbyMyLobbyView.Refresh: instead of showing the EVENT button next to the news (eventBannerObj = MyLobby/SubMenus/Event) when a collect event runs, hide it, and hide the League button (leagueButtonObj = MyLobby/SubMenus/League) too. Events don't run offline and the league screen doesn't open. Both are also off in the scene (asset-patches.json); this keeps Event off when Refresh would turn it on.",
+      "va": "0x1C31684",
+      "file_offset": "0x1C31684",
+      "original": "745e40f9e00240f908cc44398800103608e040b948000035bbe5b497e00314aae1031faae2031faa6043e897",
+      "patched": "605e40f9800000b4e1031f2ae2031faaff60e897604e40f9800000b4e1031f2ae2031faafa60e89712000014",
+      "asm": "ldr x0, [x19, #184]; cbz x0, 1f; mov w1, wzr; mov x2, xzr; bl GameObject.SetActive (0x1649A90); 1: ldr x0, [x19, #152]; cbz x0, 2f; mov w1, wzr; mov x2, xzr; bl GameObject.SetActive; 2: b 0x1C316F4 (past the original eventBannerObj block)"
+    }
+  ]
+}

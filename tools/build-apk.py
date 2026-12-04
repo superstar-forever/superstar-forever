@@ -27,6 +27,8 @@ Changes made:
               at once. Unity calls it on resume after the audio route changes (e.g. a Bluetooth
               headset connected while the game was in the background) and it needs READ_PHONE_STATE,
               which is disabled above: the SecurityException aborts the game.
+              Unity data files (game.json "assetPatches", e.g. games/ssw/asset-patches.json): byte
+              patches at file offsets, e.g. scene objects switched off or moved
   config.apk  lib/arm64-v8a/libil2cpp.so -> build/<game>/libil2cpp.so (tools/apply-patches.py)
 """
 
@@ -205,6 +207,28 @@ def stub_method(dex: bytes, cls: str, method: str):
     return bytes(out)
 
 
+def asset_patches(base_apk: Path) -> dict:
+    """game.json "assetPatches": {path in base.apk: patched bytes}. Checks the original bytes."""
+    import json
+
+    if not GAME.cfg.get("assetPatches"):
+        return {}
+    spec = json.load(open(GAME.dir / GAME.cfg["assetPatches"], encoding="utf-8"))
+    files = {}
+    with zipfile.ZipFile(base_apk) as z:
+        for patch in spec["patches"]:
+            name = patch["file"]
+            data = files.setdefault(name, bytearray(z.read(name)))
+            off = int(patch["offset"], 16)
+            orig, new = bytes.fromhex(patch["original"]), bytes.fromhex(patch["patched"])
+            assert len(orig) == len(new), patch["name"]
+            if data[off : off + len(orig)] != orig:
+                sys.exit(f"asset patch {patch['name']}: original bytes don't match at {name}+{off:#x}")
+            data[off : off + len(new)] = new
+            print(f"+ {patch['name']}: {name}+{off:#x}")
+    return {name: bytes(data) for name, data in files.items()}
+
+
 def repack(src: Path, dst: Path, replace: dict, add: dict = None):
     """Copy a zip entry by entry (same compression), replacing some files, adding new ones
     (stored uncompressed, as native libs must be) and dropping the old signature."""
@@ -323,6 +347,7 @@ def main():
             sys.exit(f"UnityPlayer.addPhoneCallListener found in {len(patched)} dex files")
         base_replace[patched[0][0]] = patched[0][1]
         print(f"{patched[0][0]}: UnityPlayer.addPhoneCallListener -> return-void")
+    base_replace.update(asset_patches(UNPACKED / "base.apk"))
     repack(UNPACKED / "base.apk", OUT / "base.unsigned.apk", base_replace)
     align_and_sign(OUT / "base.unsigned.apk", OUT / "base.apk")
 

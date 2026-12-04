@@ -1,0 +1,53 @@
+{
+  "_comment": "Byte patches for the game's Unity data files in base.apk, applied by tools/build-apk.py (game.json 'assetPatches'). 'file' is the path inside base.apk, 'offset' a file offset (the object's start plus the field's offset, found with UnityPy). 'original' is checked before patching.",
+  "patches": [
+    {
+      "name": "lobby-hide-mission-button",
+      "file": "assets/bin/Data/level3",
+      "offset": "0x828e",
+      "original": "01",
+      "patched": "00",
+      "description": "LobbyScene/Canvas/Padding/Buttons/BtnMission (GameObject path ID 107): m_IsActive off. Missions are hidden offline (MissionData etc. aren't shipped); no code turns the button back on."
+    },
+    {
+      "name": "lobby-hide-league-button",
+      "file": "assets/bin/Data/level3",
+      "offset": "0x8c8e",
+      "original": "01",
+      "patched": "00",
+      "description": "LobbyScene/Canvas/Padding/MyLobby/SubMenus/League (GameObject 144): m_IsActive off. The league screen doesn't open offline. See also hide-lobby-event-league in patches.json."
+    },
+    {
+      "name": "lobby-hide-event-button",
+      "file": "assets/bin/Data/level3",
+      "offset": "0x8702",
+      "original": "01",
+      "patched": "00",
+      "description": "LobbyScene/Canvas/Padding/MyLobby/SubMenus/Event (GameObject 123), the EVENT button next to the news: m_IsActive off. LobbyMyLobbyView.Refresh would turn it on again; patches.json hide-lobby-event-league keeps it off."
+    },
+    {
+      "name": "lobby-buttons-inventory",
+      "file": "assets/bin/Data/level3",
+      "offset": "0x1aef8",
+      "original": "00000000000000001283403e00000000",
+      "patched": "0000000000000000f0a7863e00000000",
+      "description": "BtnInventory (RectTransform 464) m_AnchorMin/m_AnchorMax: x 0-0.188 -> 0-0.263. With Mission gone, the three remaining buttons share the bar's 0-0.789 evenly."
+    },
+    {
+      "name": "lobby-buttons-collection",
+      "file": "assets/bin/Data/level3",
+      "offset": "0x19c68",
+      "original": "1283403e00000000cba1c53e00000000",
+      "patched": "f0a7863e00000000f0a7063f00000000",
+      "description": "BtnCollection (RectTransform 426) anchors: x 0.188-0.386 -> 0.263-0.526."
+    },
+    {
+      "name": "lobby-buttons-store",
+      "file": "assets/bin/Data/level3",
+      "offset": "0x1d004",
+      "original": "508d173f00000000e7fb493f00000000",
+      "patched": "f0a7063f00000000e7fb493f00000000",
+      "description": "BtnStore (RectTransform 534) anchors: x 0.592-0.789 -> 0.526-0.789."
+    }
+  ]
+}
