@@ -105,5 +105,16 @@
       "match": {},
       "remove": true
     }
+  ],
+  "GameConfigData": [
+    {
+      "_why": "LOBBY_BG_SLIDE_MAX_COUNT (60010): how many wallpapers the lobby can rotate through, 14. Raised to 100; all wallpapers are owned offline and the server stores any number (Account.changeLobbyBgList).",
+      "match": {
+        "code": 60010
+      },
+      "set": {
+        "integerValue": 100
+      }
+    }
   ]
 }
