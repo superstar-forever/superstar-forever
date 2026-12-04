@@ -178,5 +178,33 @@
     "requireMaxLevel": true,
     "maxLevel": 5,
     "maxRLevel": 50
+  },
+  "liveThemes": {
+    "_why": "OFFLINE CHOICE: SSOMG's live themes were sold in real-money packages (RecommendStoreData, e.g. 'Homebody Edition' A package), which offline has no way to buy. Each theme belongs to one album (LiveThemeData.groupID), so it unlocks once that album is complete: every one of its songs with three stars (no miss) on Normal or Hard. Themes: 0 Fresher Edition (PINK OCEAN, 8 songs), 1 Homebody Edition (Real Love, 18), 2 Summer Dance Edition (Golden Hourglass, 11).",
+    "minDifficulty": 1,
+    "minStars": 3,
+    "unlocks": [
+      {
+        "theme": 0,
+        "groups": [
+          3001
+        ],
+        "songs": 8
+      },
+      {
+        "theme": 1,
+        "groups": [
+          15001
+        ],
+        "songs": 18
+      },
+      {
+        "theme": 2,
+        "groups": [
+          16001
+        ],
+        "songs": 11
+      }
+    ]
   }
 }
