@@ -45,6 +45,10 @@ S3 bucket with the manifest and tables still answer, so SSW is set up like SSOMG
 - `table-overrides.json`: store reduced to card packs (2000/2001), RP exchange (3001), wallpapers (7000-7003)
   and artist packs (8001); real-money and pass tables emptied; the daily play time event hidden
   (AttendanceManagementData row 1).
+- **ALEX** (DRIPPIN), who left the group, is artist type 4: hidden, and his 26 cards neither appear nor can be
+  equipped or used. The server's card pools include every card, so `ArtistTypeData` row 4 is set to behave like
+  current members (type 1). That also brings back his profile pictures, his two live theme cards (DRIPPIN's
+  themes 5 and 8) and his artist pack.
 - `api-overrides.json`: LOONA's league, limited-buy and news entries. `LeagueWeekly.takeLeagueGiftAll` answers
   `[]`: the lobby calls it at load and an unknown reply crashed the lobby with a NullReferenceException. The API
   catalog has the wrong RPC name for it (`gaegfadfa`, a nearby string literal), so it got no generated default.

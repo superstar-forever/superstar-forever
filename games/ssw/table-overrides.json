@@ -1,5 +1,20 @@
 {
   "_comment": "Changes to master data tables, applied by tools/build-server-data.py. Keys are table names from the asset context (a.json). A rule either sets fields on every row matching 'match' ({\"match\": ..., \"set\": ...}) or removes those rows ({\"match\": ..., \"remove\": true}; an empty match removes all rows). A list as a match value means 'any of these'. Changed tables get their version bumped, so installed games re-download them.",
+  "ArtistTypeData": [
+    {
+      "_why": "Artist type 4 (departed members, i.e. DRIPPIN's ALEX, 26 cards) is UNEXPOSE / NOT_APPEAR and his cards can't be equipped or used. The server's card pools include every card, so make type 4 behave like current members (type 1), as SSOMG does for Jiho.",
+      "match": {
+        "code": 4
+      },
+      "set": {
+        "cardAppearType": 0,
+        "equipType": true,
+        "viewType": 0,
+        "cardUseType": true,
+        "cardBookScoreType": 0
+      }
+    }
+  ],
   "AttendanceManagementData": [
     {
       "_why": "Row 1 runs the daily play time event (playtimeAttendanceCode 1, until 2099), as in SSOMG and LOONA (row 2 there): rewards for 5-60 minutes of play per day, reset at midnight. Hidden offline (daily reset, the play time is counted on the phone); a missing code means 'no event'.",
