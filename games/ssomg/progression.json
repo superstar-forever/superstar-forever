@@ -1,5 +1,5 @@
 {
-  "_comment": "Card progression settings for the offline server (see re/notes/06-progression.md). Copied to server-data/progression.json by tools/build-server-data.py. Grades: 0=C 1=B 2=A 3=S 4=R. Difficulties: 0=easy 1=normal 2=hard.",
+  "_comment": "Card progression settings for the offline server (see docs/progression.md). Copied to server-data/progression.json by tools/build-server-data.py. Grades: 0=C 1=B 2=A 3=S 4=R. Difficulties: 0=easy 1=normal 2=hard.",
   "start": {
     "nickname": "Miracle",
     "_why": "Original: new players start with 0 cards and the tutorial gives a normal 30-card pack (tutorialNormalCardPack30). Given at save creation so there's always a leader card.",

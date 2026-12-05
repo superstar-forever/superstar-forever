@@ -3,7 +3,8 @@
 Goal: cards are earned through gameplay only, in a way that feels rewarding but not trivial.
 The game's own tables stay the basis; outside references (other games' drop rates) are only a
 secondary anchor. Implemented in `server/src/progression.rs`; all numbers in
-`games/<game>/progression.json` (SSGF and SSLO use the same system with their own tables).
+`games/<game>/progression.json` (SSGF, SSLO and SSW use the same system with their own tables).
+The numbers, tables and patches below are SSOMG's, the game the system was designed on.
 
 ## The original economy (from the master data)
 
@@ -120,6 +121,36 @@ and hangs with our server. A save past the tutorial without cards gets the pack 
 - Fit the RP formula to real result screens.
 - Card book theme points / buffs (`themePointList`, `totalBuff`) are empty.
 - Card selectors and the special store are not wired up.
+
+## Live themes
+
+Live themes (`LiveThemeData`) are card sets with their own artwork, moving photos and voices
+(`LiveThemeCardData`, `LiveThemeGifData`, `LiveThemeSoundData`). Originally they were sold or given out in
+events; offline they are earned by playing, configured in `progression.json` → `liveThemes`:
+- A song counts once it has `minStars` (3: no miss) on `minDifficulty` or higher (1: Normal or Hard);
+  `minScore` can add a score requirement.
+- Each entry in `unlocks` grants one theme, once, by one of two rules:
+  - `{"theme", "albums"}`: the theme unlocks once `albums` albums are complete, i.e. every song on them
+    counts.
+  - `{"theme", "groups", "songs"}`: the theme unlocks once `songs` songs from the given `MusicData.groupData`
+    groups count (`passed_group_songs`). A group is an album in SSOMG and SSGF and an artist in SSW.
+- The server checks the unlocks after every song and at login. A theme comes as provides 57/58/59
+  (its cards, moving photos and voices, each switched on). The result screen ignores these provides; the
+  client reads `LiveThemeBook.getList` at login, so a new theme shows up after the next start.
+- `LiveThemeBook.setLeader` (main theme), `equipCard` and `equipBackground` are stored in the save.
+
+SSOMG's three themes were sold as real-money packages (`RecommendStoreData`, e.g. "Homebody Edition").
+Each belongs to one album (`LiveThemeData.groupID`), so it unlocks once that album is complete
+(`groups` + `songs` = the album's song count):
+
+| Theme | Album | Songs | Cards |
+|---|---|---|---|
+| 0 Fresher Edition | PINK OCEAN (3001) | 8 | 7, with voices and moving photos |
+| 1 Homebody Edition | Real Love (15001) | 18 | 6, with voices and moving photos |
+| 2 Summer Dance Edition | Golden Hourglass (16001) | 11 | 6, moving photos only (no voices in the data) |
+
+The other games' rules: SSGF and SSW in their `01-port.md`. SSLO has no live themes of its own: its tables only
+hold a leftover copy of SSOMG's Fresher Edition (with OH MY GIRL's members), so they are emptied.
 
 ## Store without real money
 

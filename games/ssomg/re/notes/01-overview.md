@@ -12,28 +12,14 @@
 
 ## Servers
 
-- Game API: `ServerUrl` from the startup manifest (`05-api.md`).
+- Game API: `ServerUrl` from the startup manifest (`docs/api.md`).
 - Accounts: `https://oauth.dalcomsoft.net/v1/...` (`token`, `account`, `account/info`,
   `account/verify`, `user`, `page/games`, ...). `oauth-dev.dalcomsoft.net` also present.
 - Master data: `https://s3-ap-northeast-2.amazonaws.com/superstar-ohmygirl/version/real/asset/...`
   (index in `games/ssomg/re/captures/asset-context-3.22.4.json`).
-- Game files: `ddlptvlpr3a8n.cloudfront.net` (`04-cdn.md`).
+- Game files: `ddlptvlpr3a8n.cloudfront.net` (`02-cdn.md`).
 - Other: `failedsong.dalcomsoft.net/add`, `fb.dalcomsoft.net/cloud-messaging/...`.
 - Login is a multi-step sequence (`LoginStep1` .. `LoginStep28` in log strings).
 
-## Device cache
-
-The game's download cache on the phone (`Android/data/<package>/files/`) uses obfuscated folder names
-(the same in all three games, from `AssetPathControl`):
-
-| Folder | Contents | Format |
-|---|---|---|
-| `asiudgasg/dslkjfsdalhh/` | Song audio (`<code>.a.bytes`), previews in `asdlkasdqoweirypqwier/` | Plain OGG Vorbis |
-| `asiudgasg/asodhsg/` | Cards, jackets, UI images | Plain PNG |
-| `asiudgasg/aweid/` | Note charts (`<code>_<4\|7\|13>.seq`) | Binary |
-| `asiudgasg/soidhskd/` | Videos | WebM |
-| `asiudgasg/sdisgkdc/` | Master data tables (`*.bin`) + `a.json` index | Like the CDN tables (`03-master-data.md`) |
-| `il2cpp/` | Copy of `global-metadata.dat` + resources | Identical to the APK's |
-| `Unity/` | Unity analytics cache | Not needed |
-
-`tools/import-device-cache.py` rebuilds a CDN mirror from such a cache (used for SSLO, whose CDN is gone).
+How the game works in general (master data, device cache, API, anti-cheat, progression) is in `docs/`;
+SSOMG is the reference game there, so its addresses are this version's.

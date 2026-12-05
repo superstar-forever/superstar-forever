@@ -1,6 +1,6 @@
 # CDN
 
-The game files are on `ddlptvlpr3a8n.cloudfront.net`, the tables on S3 (`03-master-data.md`).
+The game files are on `ddlptvlpr3a8n.cloudfront.net`, the tables on S3 (`docs/master-data.md`).
 
 ## Folder structure on the CDN
 

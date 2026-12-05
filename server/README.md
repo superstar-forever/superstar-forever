@@ -57,7 +57,7 @@ Their version goes up whenever the content changes (`games/<game>/table-versions
 so installed games download them again.
 
 **Card progression** (`src/progression.rs`, numbers in `games/<game>/progression.json`,
-design in `games/ssomg/re/notes/06-progression.md`):
+design in `docs/progression.md`):
 - The tutorial gives a normal 30-pack, opened after the profile picker.
 - Every song pays RP; the first clear of a song gives a card.
   Song-count milestones and a one-time record ladder add RP, diamonds, cards and packs.

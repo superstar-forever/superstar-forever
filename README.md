@@ -95,6 +95,7 @@ In the repository:
 - `tools/`: build and reverse-engineering scripts, shared by all games;
   `tools/fonts/` has Montserrat (SIL Open Font License, `tools/fonts/OFL.txt`) for the news banners and the save page
 - `server/`: the replacement server, shared by all games (`server/README.md`)
+- `docs/`: how the games work, shared by all games (master data, device cache, API, progression)
 - `games/<game>/`: everything specific to one game:
   `game.json` (package, version, key hash, manifest URL, server port), `patches.json` (byte patches for
   `libil2cpp.so`), table and API overrides, progression settings, the manifest template, the download list,
@@ -147,7 +148,8 @@ all songs and scores, card progression with packs, and a shop reduced to card pa
 A news banner in the lobby opens a page in the phone's browser to back up the save as a file or restore it.
 Tested on a phone and an Android 17 emulator (SSW only on a phone: on the x86_64 emulator its table loading often fails,
 see `games/ssw/re/notes/01-port.md`).
-How the progression works: `games/ssomg/re/notes/06-progression.md`; per-game details in `games/<game>/re/notes/`.
+How the games work and how the progression is designed: `docs/` (e.g. `docs/progression.md`);
+per-game details in `games/<game>/re/notes/`.
 
 ## License
 

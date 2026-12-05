@@ -1,5 +1,8 @@
 # Game server API and login flow
 
+Names, addresses and paths are SSOMG 3.22.4's; the other games' differences are in their
+`games/<game>/re/notes/01-port.md`.
+
 Generated references:
 
 - `games/ssomg/re/api/catalog.md` / `catalog.json`: all 196 API wrappers (`tools/api-catalog.py`)
@@ -194,7 +197,7 @@ ignore user-installed CAs, so the APK has to change anyway.
 ## 6. What the offline server answers
 
 - Implemented: manifest, `getTimestamp`, `checkAssetBundle`, guest/auto login with a full `Player`, the
-  post-login calls, cards, songs, store and progression (`06-progression.md`).
+  post-login calls, cards, songs, store and progression (`progression.md`).
 - Everything else (purchase, pass, league, arena, events, missions, post box, promotions, ads) gets a
   default reply built from the response model (`api-defaults.json`, `tools/build-server-data.py`),
   or a hand-written one from `games/<game>/api-overrides.json`.

@@ -1,5 +1,8 @@
 # Anti-cheat (CodeStage Anti-Cheat Toolkit)
 
+Only SSOMG has the app hash check (addresses are SSOMG 3.22.4's); SSGF, SSLO and SSW have no `AppHashChecker`,
+so they need no patch for it.
+
 ## What runs
 
 **`AppHashChecker` (global namespace, obfuscated method names): the only active check.**

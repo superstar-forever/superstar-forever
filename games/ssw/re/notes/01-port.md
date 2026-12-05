@@ -25,9 +25,23 @@ S3 bucket with the manifest and tables still answer, so SSW is set up like SSOMG
 - **Groups**: in SSW, `MusicData.groupData` is the artist (1001 INFINITE, 5001 Lovelyz, 7001 Golden Child with
   the sub-units 14001/16001, 8001 Rocket Punch, 11001 DRIPPIN, plus the soloists), not the album.
 - **Live themes**: 9 themes for 4 artists (`LiveThemeData.groupID`), originally sold in real-money theme
-  packages. Offline, each unlocks after a number of different songs of that artist passed with 3 stars on any
-  difficulty (`liveThemes.unlocks`: `{"theme", "groups", "songs"}`, checked by the server's
-  `passed_group_songs`): Golden Child 0/4, Lovelyz 1/3, Rocket Punch 2/6/7, DRIPPIN 5/8, at 10, 20 and 30 songs.
+  packages. Offline, a theme unlocks once you've passed enough of its artist's songs with three stars on Normal
+  or Hard (the `groups` + `songs` rule, `docs/progression.md` → Live themes): each artist's themes come at 10, 20
+  and 30 songs, in release order. Songs by Golden Child's sub-units AURA (14001) and Feel me (16001) count for
+  Golden Child too.
+
+  | Code | Theme | Artist (group) | Songs |
+  |---|---|---|---|
+  | 0 | HEART | Golden Child (7001) | 10 |
+  | 4 | Boarding School | Golden Child (7001) | 20 |
+  | 1 | SPORTY SUMMER | Lovelyz (5001) | 10 |
+  | 3 | Office Mood | Lovelyz (5001) | 20 |
+  | 2 | X-Mas | Rocket Punch (8001) | 10 |
+  | 6 | Spring Blossoms | Rocket Punch (8001) | 20 |
+  | 7 | One Summer Night | Rocket Punch (8001) | 30 |
+  | 5 | After School | DRIPPIN (11001) | 10 |
+  | 8 | Vampire | DRIPPIN (11001) | 20 |
+
 - `table-overrides.json`: store reduced to card packs (2000/2001), RP exchange (3001), wallpapers (7000-7003)
   and artist packs (8001); real-money and pass tables emptied; the daily play time event hidden
   (AttendanceManagementData row 1).

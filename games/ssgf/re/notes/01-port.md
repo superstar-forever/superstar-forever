@@ -63,11 +63,8 @@ so the SSOMG server and tools work with a few per-game settings. This lists what
 ## Live themes
 
 GFriend's four live themes were rewards of an event (EventMissionData event 77: songs from 1/4/8/12 albums with
-4,500,000+ points); none were sold. Offline (`progression.json` → `liveThemes`): an album counts once every song on
-it has three stars (no miss) on Normal or Hard (`minScore` can add a score requirement),
-and 1/4/8/12 complete albums unlock NEW LABYRINTH, SUMMER, 6TH ANNIVERSARY and ANIMAL. Unlocked themes stay. The server sends the unlock as provides 57/58/59 (cards, moving photos, voices), but the result screen
-ignores them; the client reads `LiveThemeBook.getList` at login, so a new theme shows up after the next start.
-`LiveThemeBook.setLeader` (main theme), `equipCard` and `equipBackground` are stored.
+4,500,000+ points); none were sold. Offline, 1/4/8/12 complete albums unlock NEW LABYRINTH, SUMMER,
+6TH ANNIVERSARY and ANIMAL (the `albums` rule). How unlocks work: `docs/progression.md` → Live themes.
 
 ## Debugging without logs
 

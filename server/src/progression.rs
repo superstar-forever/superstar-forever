@@ -4,7 +4,7 @@
 //! Rules come from the game's own master data tables (CardData, CardBalanceData,
 //! CardIntensifyData, CardSellData, CardStoreData, MusicData, CollectionAchievementData);
 //! the numbers that weren't in any table are in server-data/progression.json
-//! (games/<game>/progression.json). Design: games/ssomg/re/notes/06-progression.md (SSOMG; the other games use the same rules).
+//! (games/<game>/progression.json). Design: docs/progression.md (written for SSOMG; the other games use the same rules).
 //!
 //! Rewards go to the client as `RecentProvide` objects ({tag, item, quantity, context,
 //! providableItemCode}), which the client applies to its own copy of the player; costs are

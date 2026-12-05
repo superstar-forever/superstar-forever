@@ -1,5 +1,5 @@
 {
-  "_comment": "Card progression settings for the offline server (see games/ssomg/re/notes/06-progression.md). Copied to server-data/progression.json by tools/build-server-data.py. Grades: 0=C 1=B 2=A 3=S 4=R. Difficulties: 0=easy 1=normal 2=hard. Values below come from SUPERSTAR LOONA's own master data (v260) unless a _why says otherwise.",
+  "_comment": "Card progression settings for the offline server (see docs/progression.md). Copied to server-data/progression.json by tools/build-server-data.py. Grades: 0=C 1=B 2=A 3=S 4=R. Difficulties: 0=easy 1=normal 2=hard. Values below come from SUPERSTAR LOONA's own master data (v260) unless a _why says otherwise.",
   "start": {
     "nickname": "Orbit",
     "_why": "LOONA's client has the same tutorial reward tag tutorialNormalCardPack30 (il2cpp string literals), i.e. a normal 30-card pack; no table gives a different size. Given at save creation so there's always a leader card. headphone/maxCardInventory are offline choices, as in SSOMG/SSGF.",
