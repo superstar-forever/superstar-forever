@@ -105,7 +105,7 @@ and hangs with our server. A save past the tutorial without cards gets the pack 
 **Data details:**
 - Level codes: C1..S5 = 0..19, R1.. = 20.. (rows of CardBalanceData / CardIntensifyData;
   material columns "C1".."R100").
-- Pack pool: all 1,940 non-material cards, equal weight. The grade is rolled separately.
+- Pack pool: all non-material cards, equal weight, except albums the game no longer shows (GroupData display window over: SSGF's event album 1999, SSW's placeholder album 9999); their cards aren't in the card book, so no reward hands them out. The grade is rolled separately.
 - Save version 2 (version-1 saves, with everything unlocked, are moved to `*.v1.json` and replaced).
 
 **Simulated pace** (100 songs on normal, ~500k score):

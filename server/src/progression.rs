@@ -115,12 +115,26 @@ impl Progression {
         let mut prism_cards = Vec::new();
         let mut plain_cards = Vec::new();
         let (mut by_group, mut by_artist, mut card_index) = (HashMap::new(), HashMap::new(), HashMap::new());
+        // Albums the game no longer shows (GroupData display window over, e.g. SSGF's one-week event album
+        // 1999 or SSW's placeholder album 9999): their cards aren't in the card book, so no reward hands
+        // them out. Cards already owned stay valid.
+        let now = now_ms();
+        let hidden_groups: Vec<i64> = table_rows(assets, "GroupData")
+            .iter()
+            .filter(|g| g["displayEndAt"].as_i64().is_some_and(|end| end < now) || g["displayStartAt"].as_i64().is_some_and(|start| start > now))
+            .map(|g| int(&g["code"]))
+            .collect();
         for c in table_rows(assets, "CardData") {
             if int(&c["material"]) != 0 {
                 continue; // power-up material items, not collectible cards
             }
             let i = cards.len();
             let def = CardDef { code: int(&c["code"]), artist: int(&c["artistID"]), group: int(&c["groupID"]) };
+            card_index.insert(def.code, i);
+            if hidden_groups.contains(&def.group) {
+                cards.push(def);
+                continue;
+            }
             if int(&c["prism"]) != 0 {
                 prism_cards.push(i);
             } else {
@@ -132,7 +146,6 @@ impl Progression {
                 by_group.entry(def.group).or_insert_with(Vec::new).push(i);
                 by_artist.entry(def.artist).or_insert_with(Vec::new).push(i);
             }
-            card_index.insert(def.code, i);
             cards.push(def);
         }
 
@@ -301,8 +314,7 @@ impl Progression {
     }
 
     fn random_card_id(&self, pool: Option<&Vec<usize>>) -> i64 {
-        let all: Vec<usize> = (0..self.cards.len()).collect();
-        let pool = pool.filter(|p| !p.is_empty()).unwrap_or(&all);
+        let pool = pool.filter(|p| !p.is_empty()).unwrap_or(&self.plain_cards);
         self.pick(pool).map(|&i| self.cards[i].code).unwrap_or(0)
     }
 
