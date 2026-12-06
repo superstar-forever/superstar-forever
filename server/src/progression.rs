@@ -13,7 +13,7 @@
 use crate::assets::Assets;
 use crate::state::{now_ms, State};
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 // PaymentCategory values (client enum).
@@ -72,6 +72,11 @@ pub struct Progression {
     /// Live theme (LiveThemeCardData.liveThemeID) -> its cards: (card code, voice, moving photo).
     live_themes: HashMap<i64, Vec<(i64, Option<i64>, Option<i64>)>>,
     achievements: HashMap<i64, Value>,
+    /// Card book themes: (album, theme) -> member (artistID) -> that member's cards in the theme
+    /// (normal and prism). Only pairs that exist in CardData: the client crashes on a theme its album lacks.
+    themes: BTreeMap<(i64, i64), BTreeMap<i64, Vec<i64>>>,
+    /// Theme points per grade (CollectionPointData type 1, index = card grade C..R).
+    theme_grade_points: Vec<i64>,
     /// Every lobby wallpaper (LobbyBgData) and artist pack (ArtistPackData): all owned offline.
     pub lobby_bgs: Vec<i64>,
     pub artist_packs: Vec<i64>,
@@ -163,6 +168,19 @@ impl Progression {
                 group_songs.entry(int(&m["groupData"])).or_default().push(int(&m["code"]));
             }
         }
+        let mut themes: BTreeMap<(i64, i64), BTreeMap<i64, Vec<i64>>> = BTreeMap::new();
+        for c in table_rows(assets, "CardData") {
+            if int(&c["material"]) == 0 && c["theme"].is_i64() {
+                let key = (int(&c["groupID"]), int(&c["theme"]));
+                themes.entry(key).or_default().entry(int(&c["artistID"])).or_default().push(int(&c["code"]));
+            }
+        }
+        let mut point_rows: Vec<Value> = table_rows(assets, "CollectionPointData")
+            .into_iter()
+            .filter(|r| int(&r["collectionPointType"]) == 1 && r["cardGrade"].is_i64())
+            .collect();
+        point_rows.sort_by_key(|r| int(&r["cardGrade"]));
+        let theme_grade_points = point_rows.iter().map(|r| int(&r["pointValue"])).collect();
         let mut live_themes: HashMap<i64, Vec<(i64, Option<i64>, Option<i64>)>> = HashMap::new();
         for c in table_rows(assets, "LiveThemeCardData") {
             live_themes.entry(int(&c["liveThemeID"])).or_default().push((
@@ -192,6 +210,8 @@ impl Progression {
             lobby_bgs: table_rows(assets, "LobbyBgData").iter().map(|r| int(&r["code"])).collect(),
             artist_packs: table_rows(assets, "ArtistPackData").iter().map(|r| int(&r["code"])).collect(),
             achievements,
+            themes,
+            theme_grade_points,
             rng: Mutex::new(seed),
         }
     }
@@ -564,11 +584,32 @@ impl Progression {
             .map(|m| m.values().cloned().collect())
             .unwrap_or_default();
         json!({
-            "card": list, "themePointList": [],
+            "card": list, "themePointList": self.theme_points(s),
             "cardRewardCode": self.next_achievement(s, 0),
             "themeRewardCode": self.next_achievement(s, 1),
             "totalBuff": 0,
         })
+    }
+
+    /// Card book theme points (`CardBookThemePointData` per album and theme). The client only displays and
+    /// adds them up; the rule is ours: a theme's grade is the lowest of its members' best card-book grades
+    /// (a member's normal and prism card both count), and the theme earns the points of every grade up to
+    /// that one (CollectionPointData: C 3, B 5, A 7, S 10, R 15, so up to 40 per theme). Themes some member
+    /// has no card of yet are left out (the client keeps 0 for them).
+    pub fn theme_points(&self, s: &State) -> Vec<Value> {
+        let book = &s.save["cardBook"];
+        let best = |codes: &Vec<i64>| codes.iter().filter_map(|c| book[c.to_string()]["grade"].as_i64()).max();
+        let mut out = Vec::new();
+        for (&(group, theme), members) in &self.themes {
+            let Some(grade) = members.values().map(best).collect::<Option<Vec<i64>>>().and_then(|g| g.into_iter().min()) else {
+                continue;
+            };
+            let points: i64 = self.theme_grade_points.iter().take((grade + 1).max(0) as usize).sum();
+            if points > 0 {
+                out.push(json!({"groupID": group, "themeID": theme, "themePoint": points}));
+            }
+        }
+        out
     }
 
     /// The achievement the card book offers next on a track (CollectionAchievementData.collectionPointType:

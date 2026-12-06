@@ -246,7 +246,7 @@ impl Api {
                     }
                 }
                 st.persist();
-                json!([])
+                json!(self.prog.theme_points(&st)) // the client refreshes the theme points from this reply
             }
             "CardBook.getReward" => {
                 let mut st = self.state.lock().ok()?;

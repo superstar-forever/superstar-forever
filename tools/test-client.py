@@ -244,6 +244,13 @@ book = call("CardBook", "getList", [1, None, 1])
 check(len(book["card"]) >= 30, f"card book lists collected cards ({len(book['card'])})")
 # The client shows the quest whose code it gets; a code it can't find marks the whole track as completed.
 check(book["cardRewardCode"] == 0 and book["themeRewardCode"] == 1000, "card book offers the first quest of each track")
+# Theme points: one entry per completed theme, only album/theme pairs that exist (others crash the client),
+# cumulative per grade (C 3, B 8, A 15, S 25, R 40). A fresh save rarely has a full theme, so check the shape.
+pairs = {(c["groupID"], c["theme"]) for c in cards}
+tp = book["themePointList"]
+check(isinstance(tp, list) and all((t["groupID"], t["themeID"]) in pairs and t["themePoint"] in (3, 8, 15, 25, 40) for t in tp),
+      f"theme points are valid ({len(tp)} complete themes)")
+check(call("CardBook", "regist", [1, None, "[]"]) == tp, "regist returns the same theme points")
 rw = call("CardBook", "getReward", [1, None, 0, 0])
 check(rw and rw[0]["quantity"] > 0, "collection achievement pays out once")
 check(call("CardBook", "getReward", [1, None, 0, 0]) == [], "... and only once")

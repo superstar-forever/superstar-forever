@@ -99,7 +99,7 @@ and hangs with our server. A save past the tutorial without cards gets the pack 
 | `CardInventory.upgrade` | Wire order: request, target, priceRate. Grade-up: same member, grade (CardGradeBonusValue) and level, material neither equipped nor locked (client `InventoryControl.HasUpgradeCard`) → the request card is upgraded in place (same objectID: the client looks it up after the reply; replacing it hung the game), next grade, level 1; only the material is used up; costs the two cards' sell prices |
 | `CardInventory.sell / sells` | CardSellData price per grade as RP; locked cards are skipped |
 | `lock / multiLock / equip / unequip / multi…` | Card flags. A deck holds one card per artist (one member in one album, `InventoryControl.GetEquippedCard(artistCode)`); swapping sends only the new card, so equipping unequips the card of the same artist. Saves from before that fix are cleaned up on load, keeping the newest card per artist |
-| `CardBook.getList / regist / getReward` | Best grade per card ID; collection achievements pay out once. `cardRewardCode` / `themeRewardCode` are the next quest to claim on each track (the lowest unclaimed code, -1 when all are claimed): the client shows the row with that code, and one it can't find marks the whole track as completed |
+| `CardBook.getList / regist / getReward` | Best grade per card ID; collection achievements pay out once. `cardRewardCode` / `themeRewardCode` are the next quest to claim on each track (the lowest unclaimed code, -1 when all are claimed): the client shows the row with that code, and one it can't find marks the whole track as completed. `themePointList` (also the reply to `regist`): one entry per complete theme, i.e. every member of the theme has a card of it (normal or prism) in the card book; the theme's grade is its members' lowest best grade, and it earns every grade up to that one (CollectionPointData: C 3, B 5, A 7, S 10, R 15, so up to 40). The help text asks for full sets; the client only adds the entries up, and an album/theme pair that doesn't exist in CardData crashes it. `totalBuff` stays 0 (nothing in the client raises it) |
 | `Game.stageComplete` | RP (placeholder formula), first-clear card per song and difficulty (from the song's group) plus `firstClear.rhythmPoint` RP, song-count milestones, record ladder. The RP matters: the result screen stayed blank when a song's rewards were only card packs |
 
 **Data details:**
@@ -119,7 +119,6 @@ and hangs with our server. A save past the tutorial without cards gets the pack 
 
 **Open:**
 - Fit the RP formula to real result screens.
-- Card book theme points / buffs (`themePointList`, `totalBuff`) are empty.
 - Card selectors and the special store are not wired up.
 
 ## Live themes
