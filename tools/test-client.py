@@ -227,9 +227,13 @@ call("CardInventory", "sells", [1, None, [sold]])
 check(balance()[0] > before, "selling a card gives RP")
 book = call("CardBook", "getList", [1, None, 1])
 check(len(book["card"]) >= 30, f"card book lists collected cards ({len(book['card'])})")
+# The client shows the quest whose code it gets; a code it can't find marks the whole track as completed.
+check(book["cardRewardCode"] == 0 and book["themeRewardCode"] == 1000, "card book offers the first quest of each track")
 rw = call("CardBook", "getReward", [1, None, 0, 0])
 check(rw and rw[0]["quantity"] > 0, "collection achievement pays out once")
 check(call("CardBook", "getReward", [1, None, 0, 0]) == [], "... and only once")
+book = call("CardBook", "getList", [1, None, 1])
+check(book["cardRewardCode"] == 1 and book["themeRewardCode"] == 1000, "after claiming, the next card quest is offered")
 
 print(f"\n{'all checks passed' if not failures else f'{failures} check(s) failed'}")
 sys.exit(1 if failures else 0)

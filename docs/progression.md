@@ -99,7 +99,7 @@ and hangs with our server. A save past the tutorial without cards gets the pack 
 | `CardInventory.upgrade` | Wire order: request, target, priceRate. Grade-up: same member, grade (CardGradeBonusValue) and level, material neither equipped nor locked (client `InventoryControl.HasUpgradeCard`) → the request card is upgraded in place (same objectID: the client looks it up after the reply; replacing it hung the game), next grade, level 1; only the material is used up; costs the two cards' sell prices |
 | `CardInventory.sell / sells` | CardSellData price per grade as RP; locked cards are skipped |
 | `lock / multiLock / equip / unequip / multi…` | Card flags |
-| `CardBook.getList / regist / getReward` | Best grade per card ID; collection achievements pay out once |
+| `CardBook.getList / regist / getReward` | Best grade per card ID; collection achievements pay out once. `cardRewardCode` / `themeRewardCode` are the next quest to claim on each track (the lowest unclaimed code, -1 when all are claimed): the client shows the row with that code, and one it can't find marks the whole track as completed |
 | `Game.stageComplete` | RP (placeholder formula), first-clear card per song and difficulty (from the song's group) plus `firstClear.rhythmPoint` RP, song-count milestones, record ladder. The RP matters: the result screen stayed blank when a song's rewards were only card packs |
 
 **Data details:**

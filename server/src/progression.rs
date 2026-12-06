@@ -523,15 +523,31 @@ impl Progression {
             .unwrap_or_default();
         json!({
             "card": list, "themePointList": [],
-            "cardRewardCode": s.save["claimed"]["cardBookCard"].as_i64().unwrap_or(-1),
-            "themeRewardCode": s.save["claimed"]["cardBookTheme"].as_i64().unwrap_or(-1),
+            "cardRewardCode": self.next_achievement(s, 0),
+            "themeRewardCode": self.next_achievement(s, 1),
             "totalBuff": 0,
         })
     }
 
+    /// The achievement the card book offers next on a track (CollectionAchievementData.collectionPointType:
+    /// 0 cards, 1 themes): the lowest unclaimed code. The client looks this code up and shows that row
+    /// (`CollectionAchievementDataControl.SetAchievement`); a code it doesn't find (-1) means the whole
+    /// track is done, so every row shows as completed.
+    fn next_achievement(&self, s: &State, track: i64) -> i64 {
+        let claimed = &s.save["claimed"]["achievements"];
+        let done = |code: i64| claimed.as_array().is_some_and(|a| a.iter().any(|c| c.as_i64() == Some(code)));
+        self.achievements
+            .iter()
+            .filter(|(&code, row)| int(&row["collectionPointType"]) == track && !done(code))
+            .map(|(&code, _)| code)
+            .min()
+            .unwrap_or(-1)
+    }
+
     /// CardBook.getReward(achievementCode, type): CollectionAchievementData reward
-    /// (rewardItem 2 = diamonds, 4 = RP). Each achievement only once.
-    pub fn card_book_reward(&self, s: &mut State, code: i64, kind: i64) -> Value {
+    /// (rewardItem 2 = diamonds, 4 = RP). Each achievement only once; the code alone identifies it
+    /// (the type is the track, which `next_achievement` derives from the table).
+    pub fn card_book_reward(&self, s: &mut State, code: i64, _kind: i64) -> Value {
         let Some(row) = self.achievements.get(&code) else { return json!([]) };
         let done = &mut s.save["claimed"]["achievements"];
         if !done.is_array() {
@@ -541,8 +557,6 @@ impl Progression {
             return json!([]);
         }
         done.as_array_mut().map(|a| a.push(json!(code)));
-        let field = if kind == 0 { "cardBookCard" } else { "cardBookTheme" };
-        s.save["claimed"][field] = json!(code);
         let qty = int(&row["rewardQuantity"]);
         let p = match int(&row["rewardItem"]) {
             2 => {
