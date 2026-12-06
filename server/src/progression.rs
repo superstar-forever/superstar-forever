@@ -514,6 +514,48 @@ impl Progression {
         gain
     }
 
+    /// CardInventory.equip / multiEquip: a deck has one card per artist (ArtistData code, i.e. one member in
+    /// one album; the client looks it up with `InventoryControl.GetEquippedCard(artistCode)`). When the player
+    /// swaps a card, the client only sends the new one, so the card it replaces is unequipped here; otherwise
+    /// both stay equipped and the client shows the old one again after a restart.
+    pub fn equip_cards(&self, s: &mut State, ids: &[i64]) {
+        let artist = |c: &Value| self.card_index.get(&int(&c["cardID"])).map(|&i| self.cards[i].artist);
+        let Some(cards) = s.save["cards"].as_array_mut() else { return };
+        let artists: Vec<i64> =
+            cards.iter().filter(|c| ids.contains(&int(&c["objectID"]))).filter_map(|c| artist(c)).collect();
+        for c in cards.iter_mut() {
+            if ids.contains(&int(&c["objectID"])) {
+                c["isEquip"] = json!(true);
+            } else if c["isEquip"].as_bool() == Some(true) && artist(c).is_some_and(|a| artists.contains(&a)) {
+                c["isEquip"] = json!(false);
+            }
+        }
+        s.persist();
+    }
+
+    /// Saves from before `equip_cards` unequipped the replaced card can have several cards of one artist
+    /// equipped; the client then shows the oldest after a restart. Keeps the newest (highest objectID,
+    /// usually the replacement) and unequips the rest. Returns how many were unequipped.
+    pub fn fix_deck(&self, s: &mut State) -> usize {
+        let artist = |c: &Value| self.card_index.get(&int(&c["cardID"])).map(|&i| self.cards[i].artist);
+        let Some(cards) = s.save["cards"].as_array_mut() else { return 0 };
+        let mut newest: HashMap<i64, i64> = HashMap::new();
+        for c in cards.iter().filter(|c| c["isEquip"].as_bool() == Some(true)) {
+            if let Some(a) = artist(c) {
+                let id = int(&c["objectID"]);
+                newest.entry(a).and_modify(|n| *n = (*n).max(id)).or_insert(id);
+            }
+        }
+        let mut fixed = 0;
+        for c in cards.iter_mut().filter(|c| c["isEquip"].as_bool() == Some(true)) {
+            if artist(c).is_some_and(|a| newest[&a] != int(&c["objectID"])) {
+                c["isEquip"] = json!(false);
+                fixed += 1;
+            }
+        }
+        fixed
+    }
+
     // ------------------------------------------------------------------ card book
 
     pub fn card_book(&self, s: &State) -> Value {

@@ -228,7 +228,12 @@ impl Api {
             }
             "CardInventory.equip" | "CardInventory.multiEquip" | "CardInventory.unequip" | "CardInventory.multiUnequip" => {
                 let list = if key.contains("multi") { ids(0) } else { vec![arg(0)] };
-                pg::set_card_flag(&mut *self.state.lock().ok()?, &list, "isEquip", !key.contains("nequip"));
+                let mut st = self.state.lock().ok()?;
+                if key.contains("nequip") {
+                    pg::set_card_flag(&mut st, &list, "isEquip", false);
+                } else {
+                    self.prog.equip_cards(&mut st, &list); // replaces the card of the same member and album
+                }
                 Value::Null
             }
             "CardBook.getList" => self.prog.card_book(&*self.state.lock().ok()?),

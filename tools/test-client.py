@@ -221,6 +221,21 @@ check(res["provide"]["quantity"] <= 0, f"power-up costs RP ({res['provide']['qua
 inv2 = call("CardInventory", "getCardList", [1, None])
 check(not any(c["objectID"] in mats for c in inv2), "power-up materials consumed")
 
+# A deck holds one card per artist (one member in one album). Swapping sends only the new card, so the
+# server has to unequip the one it replaces; otherwise the old one comes back after a restart.
+artist_of = {c["code"]: c["artistID"] for c in cards}
+by_artist = {}
+for c in inv2:
+    by_artist.setdefault(artist_of.get(c["cardID"]), []).append(c["objectID"])
+pair = next((v[:2] for v in by_artist.values() if len(v) >= 2), None)
+if pair:
+    call("CardInventory", "multiEquip", [1, None, json.dumps([pair[0]])])
+    call("CardInventory", "multiEquip", [1, None, json.dumps([pair[1]])])
+    eq = {c["objectID"]: c["isEquip"] for c in call("CardInventory", "getCardList", [1, None])}
+    check(eq[pair[1]] and not eq[pair[0]], "equipping a card unequips the deck card it replaces")
+else:
+    print("  skip  no two cards of the same member and album to test a deck swap")
+
 sold = inv2[-1]["objectID"]
 before = balance()[0]
 call("CardInventory", "sells", [1, None, [sold]])

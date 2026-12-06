@@ -68,6 +68,10 @@ impl State {
                 }
                 // Live themes earned before this was implemented (or after a config change).
                 prog.live_theme_unlocks(&mut state, "liveThemeReward");
+                // Decks from before swaps unequipped the replaced card: one card per artist, the newest.
+                if prog.fix_deck(&mut state) > 0 {
+                    state.persist();
+                }
                 // Saves from before the leader card fix have card 0, which doesn't exist and
                 // makes the game hang after the result screen ("card is null. cardId:0").
                 if state.save["player"]["leaderCard"]["c"].as_i64().unwrap_or(0) == 0 {
