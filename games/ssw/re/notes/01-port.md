@@ -3,11 +3,13 @@
 The same codebase as LOONA 3.12.4 (Unity 2020.3.25f1, IL2CPP, same AES key, table format and API), a little
 older: no prism cards or lobby bubbles, but it has Music Battle. File offset = VA, as in LOONA.
 
-## Game data: the CDN is still online
+## Game data: from the CDN, now offline
 
-The API server (`ssw-api-https.dalcomsoft.net`) is gone, but the CDN (`d1juqltevq6kb4.cloudfront.net`) and the
-S3 bucket with the manifest and tables still answer, so SSW is set up like SSOMG/SSGF:
-`games/ssw/cdn-files.aria2` (written by `tools/make-aria2.py` from a full mirror) downloads everything.
+The API server (`ssw-api-https.dalcomsoft.net`) was already gone, while the CDN (`d1juqltevq6kb4.cloudfront.net`)
+and the S3 bucket with the manifest and tables still answered, so SSW is set up like SSOMG/SSGF:
+`games/ssw/cdn-files.aria2` (written by `tools/make-aria2.py` from a full mirror) lists everything.
+In December 2026 the CDN went offline (its host no longer resolves) and the S3 bucket returns 403, like
+SSOMG's and SSGF's, so the existing mirror is the only copy.
 - About 5,750 URLs the tables list return 403 (old shop, event and mission images); none of them are in the
   size index (`url2.bin`), so they were already gone before the shutdown. The server answers missing images
   with a placeholder.

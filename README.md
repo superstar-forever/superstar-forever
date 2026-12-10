@@ -32,10 +32,13 @@ The games themselves and any assets aren't included and need to be provided by t
 
 ## Build it yourself
 
-You need the original game (the version in the table above) and the files from its CDN,
-which are still online at the time of writing for SSOMG, SSGF and SSW.
-LOONA's CDN is gone: instead, you need a copy of the game's download cache from a phone that had
-downloaded everything (`Android/data/com.dalcomsoft.sslo/files/`).
+You need the original game (the version in the table above) and the game asset files from its former CDN.
+All four CDNs are offline now: LOONA's CDN shut down before this project started,
+and those of SSOMG, SSGF and SSW in December 2026.
+Instead, you need to have downloaded the game data earlier, or get a copy from somewhere else:
+- SSOMG, SSGF, SSW: a complete `cdn-mirror/<game>/` from an earlier download (see step 2).
+- LOONA: a copy of the game's download cache from a phone that had downloaded everything
+  (`Android/data/com.dalcomsoft.sslo/files/`). Its tables are still online.
 
 Requirements:
 - Linux, [uv](https://docs.astral.sh/uv/) (Python 3.11+; `uv sync` installs `pycryptodome`, `UnityPy` and `Pillow`), `aria2c`, Java
@@ -56,10 +59,17 @@ replace it with `ssgf` for SUPERSTAR GFRIEND, `sslo` for SUPERSTAR LOONA or `ssw
    ```bash
    tools/unpack.sh ssomg "original/SUPERSTAR OH MY GIRL 3.22.4.xapk"
    ```
-2. Download the game data into `cdn-mirror/<game>/`
+2. Put the game data into `cdn-mirror/<game>/`
    (SSOMG: about 1.9 GB, 12,866 files; SSGF: about 0.7 GB, 5,340 files; SSW: about 2.1 GB, 16,076 files).
-   The list leaves out what only removed shop pages and hidden menus (events, missions, passes) use.
-   Re-run the same command to resume or retry:
+   The download list leaves out what only removed shop pages and hidden menus (events, missions, passes) use.
+   A copied mirror goes into the repository root as `cdn-mirror/<game>/` (e.g. `cdn-mirror/ssw/`), with one
+   folder per host and the original path below it
+   (`cdn-mirror/ssw/d1juqltevq6kb4.cloudfront.net/resources/...`): the layout the download lists create.
+   It must be for the game version in the table above.
+   `build-server-data.py` in step 3 checks it against `games/<game>/cdn-files.aria2` and reports how many
+   listed files are missing; missing images show a placeholder, while missing songs or tables break the game.
+   With the CDNs offline, the download command below no longer works; it's kept in case the files
+   turn up at their old URLs again, and to fill gaps from wherever they're still reachable:
    ```bash
    aria2c -i games/ssomg/cdn-files.aria2 -c -j 8 --auto-file-renaming=false
    ```

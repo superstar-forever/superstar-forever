@@ -1,6 +1,8 @@
 # CDN
 
-The game files are on `ddlptvlpr3a8n.cloudfront.net`, the tables on S3 (`docs/master-data.md`).
+The game files were on `ddlptvlpr3a8n.cloudfront.net`, the tables on S3 (`docs/master-data.md`).
+Both went offline in December 2026 (the CDN host no longer resolves, S3 returns 403), as did SSGF's and SSW's,
+so `cdn-mirror/ssomg/` is now the only copy.
 
 ## Folder structure on the CDN
 
