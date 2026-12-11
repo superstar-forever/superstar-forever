@@ -36,7 +36,7 @@ def get(path):
         return r.read()
 
 
-def call(clazz, method, params=(), encrypt=False):
+def call(clazz, method, params=(), encrypt=False, expect=1000):
     body = json.dumps({"class": clazz, "method": method, "params": list(params)}).encode()
     iv = "".join(random.choice(string.ascii_letters) for _ in range(16))
     if encrypt:
@@ -53,7 +53,7 @@ def call(clazz, method, params=(), encrypt=False):
     )
     with urllib.request.urlopen(req) as r:
         resp = json.loads(r.read())
-    check(resp.get("code") == 1000, f"{clazz}.{method} -> code {resp.get('code')}")
+    check(resp.get("code") == expect, f"{clazz}.{method} -> code {resp.get('code')}")
     return resp.get("result")
 
 
@@ -209,6 +209,13 @@ check(balance()[0] == rp1 - row["price"], "RP deducted on the server")
 
 inv = call("CardInventory", "getCardList", [1, None])
 target, mats = inv[0], [c["objectID"] for c in inv[1:4]]
+# A refused power-up answers with an error code (the client shows its message) and changes nothing.
+locked = inv[4]["objectID"]
+call("CardInventory", "multiLock", [1, None, json.dumps([locked]), True])
+call("CardInventory", "intensify", [1, None, target["objectID"], json.dumps([locked]), 1.0, 1.0], expect=-7016)
+check(len(call("CardInventory", "getCardList", [1, None])) == len(inv), "a locked material is refused and kept")
+call("CardInventory", "multiLock", [1, None, json.dumps([locked]), False])
+rp_before = balance()[0]
 # Same shape as the real game: materials as a JSON string, then probabilityRate, priceRate.
 res = call("CardInventory", "intensify", [1, None, target["objectID"], json.dumps(mats), 1.0, 1.0])
 check(
@@ -218,6 +225,7 @@ check(
 check(set(res["intensifyResult"]) <= {0, 1}, "results are CardIntensifyResult codes (0 success, 1 failed)")
 check(res["card"]["level"] - target["level"] == res["intensifyResult"].count(0), "each success raised the level")
 check(res["provide"]["quantity"] <= 0, f"power-up costs RP ({res['provide']['quantity']})")
+check(balance()[0] == rp_before + res["provide"]["quantity"], "power-up RP deducted on the server as reported")
 inv2 = call("CardInventory", "getCardList", [1, None])
 check(not any(c["objectID"] in mats for c in inv2), "power-up materials consumed")
 

@@ -21,7 +21,6 @@ pub const ITEM_PACK_NORMAL: i64 = 0;
 // CardIntensifyResult, per entry of "intensifyResult" (IntensifyAssist reads 0 as success).
 const RESULT_SUCCESS: i64 = 0;
 const RESULT_FAILED: i64 = 1;
-const RESULT_ABORT: i64 = 2;
 pub const ITEM_PACK_PREMIUM: i64 = 1;
 pub const ITEM_FREE_DIAMOND: i64 = 9;
 pub const ITEM_FREE_RP: i64 = 10;
@@ -59,7 +58,6 @@ pub struct Progression {
     prism_cards: Vec<usize>,
     plain_cards: Vec<usize>,
     by_group: HashMap<i64, Vec<usize>>,
-    by_artist: HashMap<i64, Vec<usize>>,
     card_index: HashMap<i64, usize>,
     balance: Vec<Balance>,
     intensify: Vec<Map<String, Value>>,
@@ -103,6 +101,23 @@ fn intensify_column(grade: i64, level: i64) -> String {
     format!("{letter}{}", level.max(1))
 }
 
+/// ResponseCode values for refused card operations: the client shows its error message instead of treating
+/// the reply as a success.
+pub const ERR_EXCEPT: i64 = -1000;
+pub const ERR_NOT_ENOUGH_RP: i64 = -6004;
+pub const ERR_NO_CARD: i64 = -7000;
+pub const ERR_EQUIPPED: i64 = -7001;
+pub const ERR_OTHER_ARTIST: i64 = -7009;
+pub const ERR_LOCKED: i64 = -7016;
+
+/// RP the client deducts for one material (`InventoryControl.Intensify_Step_2`): the price, less a percentage
+/// discount when the event price rate isn't 1 (the client reads 0.8 as 0.8 %, not as a factor), truncated.
+/// The client ignores the reply's provide and keeps its own sum, so the server has to charge exactly this.
+fn material_price(price: f64, price_rate: f64) -> i64 {
+    let discount = if price_rate == 1.0 { 0.0 } else { price_rate * 0.01 };
+    (price - price * discount).trunc() as i64
+}
+
 impl Progression {
     pub fn load(assets: &Assets) -> Self {
         let cfg: Value = assets
@@ -114,7 +129,7 @@ impl Progression {
         let mut cards = Vec::new();
         let mut prism_cards = Vec::new();
         let mut plain_cards = Vec::new();
-        let (mut by_group, mut by_artist, mut card_index) = (HashMap::new(), HashMap::new(), HashMap::new());
+        let (mut by_group, mut card_index) = (HashMap::new(), HashMap::new());
         // Albums the game no longer shows (GroupData display window over, e.g. SSGF's one-week event album
         // 1999 or SSW's placeholder album 9999): their cards aren't in the card book, so no reward hands
         // them out. Cards already owned stay valid.
@@ -140,11 +155,10 @@ impl Progression {
             } else {
                 plain_cards.push(i);
             }
-            // Album and member pools (first-clear, milestone and grade-up cards) hold non-prism
-            // cards; prism cards come from prism packs and prism slots only.
+            // Album pools (first-clear and milestone cards) hold non-prism cards; prism cards come from
+            // prism packs and prism slots only.
             if int(&c["prism"]) == 0 {
                 by_group.entry(def.group).or_insert_with(Vec::new).push(i);
-                by_artist.entry(def.artist).or_insert_with(Vec::new).push(i);
             }
             cards.push(def);
         }
@@ -210,7 +224,6 @@ impl Progression {
             prism_cards,
             plain_cards,
             by_group,
-            by_artist,
             card_index,
             balance,
             intensify,
@@ -455,18 +468,34 @@ impl Progression {
     /// CardInventory.intensify: each material raises the target's level by one with the
     /// chance from CardIntensifyData[target level][material grade+level]; costs the summed
     /// "<column>Price" RP. Materials are consumed either way.
-    pub fn intensify(&self, s: &mut State, target: i64, materials: &[i64], prob_rate: f64, price_rate: f64) -> Option<Value> {
-        let mut card = find_card(s, target)?;
+    pub fn intensify(&self, s: &mut State, target: i64, materials: &[i64], prob_rate: f64, price_rate: f64) -> Result<Value, i64> {
+        let mut card = find_card(s, target).ok_or(ERR_NO_CARD)?;
         let (grade, mut level) = (int(&card["grade"]), int(&card["level"]));
         let max = self.max_level(grade);
-        let mut results = Vec::new();
-        let mut price = 0.0;
+        // Checks first, so a refused request changes nothing. The client prices every material from the
+        // target's level before the power-up and deducts that itself, so the server charges the same.
+        let start_row = self.intensify.get(level_code(grade, level));
+        let mut price = 0;
+        let mut mats = Vec::new();
         for &m in materials {
-            let Some(mat) = find_card(s, m) else { results.push(RESULT_ABORT); continue };
+            let mat = find_card(s, m).filter(|_| m != target).ok_or(ERR_NO_CARD)?;
+            if mat["isLock"].as_bool() == Some(true) {
+                return Err(ERR_LOCKED);
+            }
+            if mat["isEquip"].as_bool() == Some(true) {
+                return Err(ERR_EQUIPPED);
+            }
             let col = intensify_column(int(&mat["grade"]), int(&mat["level"]));
+            price += material_price(start_row.and_then(|r| r.get(&format!("{col}Price"))).and_then(Value::as_f64).unwrap_or(0.0), price_rate);
+            mats.push((m, col));
+        }
+        if total(s, "rhythmPoint", "freeRhythmPoint") < price {
+            return Err(ERR_NOT_ENOUGH_RP);
+        }
+        let mut results = Vec::new();
+        for (m, col) in mats {
             let row = self.intensify.get(level_code(grade, level));
             let chance = row.and_then(|r| r.get(&col)).and_then(Value::as_f64).unwrap_or(0.0);
-            price += row.and_then(|r| r.get(&format!("{col}Price"))).and_then(Value::as_f64).unwrap_or(0.0);
             let ok = level < max && self.unit() * 100.0 < chance * prob_rate.max(0.0);
             if ok {
                 level += 1;
@@ -474,56 +503,57 @@ impl Progression {
             results.push(if ok { RESULT_SUCCESS } else { RESULT_FAILED });
             remove_card(s, m);
         }
-        let price = (price * price_rate.max(0.0)).round() as i64;
         card["level"] = json!(level);
         self.roll_stats(&mut card);
         replace_card(s, &card);
         add_rp(s, -price);
         s.persist();
-        Some(json!({"intensifyResult": results, "card": card, "provide": provide("", ITEM_FREE_RP, -price, Value::Null)}))
+        Ok(json!({"intensifyResult": results, "card": card, "provide": provide("", ITEM_FREE_RP, -price, Value::Null)}))
     }
 
-    /// CardInventory.upgrade (grade-up): two cards of the same member and grade (at max level
-    /// if configured) become one card of the next grade, same member, level 1.
-    pub fn grade_up(&self, s: &mut State, request: i64, target: i64, price_rate: f64) -> Result<Value, &'static str> {
-        let a = find_card(s, request).ok_or("card not found")?;
-        let b = find_card(s, target).ok_or("card not found")?;
+    /// CardInventory.upgrade (grade-up): two cards of the same member and album, grade and (max) level become
+    /// one: the requesting card keeps its card ID (picture and theme) and goes to the next grade at level 1,
+    /// the target card is used up. The client never reloads a card's identity after a grade-up, so a new card
+    /// ID would only show after a restart. The price is the power-up price of the target as material.
+    pub fn grade_up(&self, s: &mut State, request: i64, target: i64, price_rate: f64) -> Result<Value, i64> {
+        let a = find_card(s, request).ok_or(ERR_NO_CARD)?;
+        let b = find_card(s, target).filter(|_| target != request).ok_or(ERR_NO_CARD)?;
+        if b["isLock"].as_bool() == Some(true) {
+            return Err(ERR_LOCKED);
+        }
+        if b["isEquip"].as_bool() == Some(true) {
+            return Err(ERR_EQUIPPED);
+        }
         let grade = int(&a["grade"]);
         if grade >= GRADE_R || int(&b["grade"]) != grade {
-            return Err("grades don't match");
+            return Err(ERR_EXCEPT);
         }
         let artist = |c: &Value| self.card_index.get(&int(&c["cardID"])).map(|&i| self.cards[i].artist);
         if artist(&a) != artist(&b) {
-            return Err("different members");
+            return Err(ERR_OTHER_ARTIST);
         }
         if self.cfg["gradeUp"]["requireMaxLevel"].as_bool().unwrap_or(true) {
             let max = self.max_level(grade);
             if int(&a["level"]) < max || int(&b["level"]) < max {
-                return Err("not at max level");
+                return Err(ERR_EXCEPT);
             }
         }
-        let sell_price = self.sell.get(grade as usize).copied().unwrap_or(0);
-        let price = ((2 * sell_price) as f64 * price_rate.max(0.0)).round() as i64;
-        // A prism card grades up into a prism card of the same member.
-        let member = artist(&a);
-        let is_prism = |id: i64| self.card_index.get(&id).is_some_and(|&i| self.prism_cards.contains(&i));
-        let prism_pool: Vec<usize> = if is_prism(int(&a["cardID"])) {
-            self.prism_cards.iter().copied().filter(|&i| Some(self.cards[i].artist) == member).collect()
-        } else {
-            Vec::new()
-        };
-        let pool = if prism_pool.is_empty() { member.and_then(|ar| self.by_artist.get(&ar)) } else { Some(&prism_pool) };
-        let new_id = self.random_card_id(pool);
-        // The requesting card is upgraded in place (same objectID; the client looks it up by
-        // that ID), the target card is used up.
+        let col = intensify_column(int(&b["grade"]), int(&b["level"]));
+        let row = self.intensify.get(level_code(grade, int(&a["level"])));
+        let price = material_price(row.and_then(|r| r.get(&format!("{col}Price"))).and_then(Value::as_f64).unwrap_or(0.0), price_rate);
+        if total(s, "rhythmPoint", "freeRhythmPoint") < price {
+            return Err(ERR_NOT_ENOUGH_RP);
+        }
+        // The requesting card is upgraded in place (same objectID and card ID; the client looks it up by
+        // its objectID), the target card is used up.
         remove_card(s, target);
+        let card_id = int(&a["cardID"]);
         let mut card = a;
-        card["cardID"] = json!(new_id);
         card["grade"] = json!(grade + 1);
         card["level"] = json!(1);
         self.roll_stats(&mut card);
         replace_card(s, &card);
-        register_card_book(s, new_id, grade + 1);
+        register_card_book(s, card_id, grade + 1);
         add_rp(s, -price);
         s.persist();
         Ok(json!({"intensifyResult": [RESULT_SUCCESS], "card": card, "provide": provide("", ITEM_FREE_RP, -price, Value::Null)}))

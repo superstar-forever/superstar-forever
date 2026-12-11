@@ -94,7 +94,13 @@ impl Api {
                 None => (Value::Null, "UNKNOWN"),
             },
         };
-        let body = json!({"code": OK, "result": result, "invoke": []}).to_string().into_bytes();
+        // A refused request (see `refused`) answers with its error code: the client shows its error message
+        // and changes nothing, where an OK with a placeholder result would fail silently.
+        let (code, result) = match result.get(REFUSED).and_then(Value::as_i64) {
+            Some(code) => (code, Value::Null),
+            None => (OK, result),
+        };
+        let body = json!({"code": code, "result": result, "invoke": []}).to_string().into_bytes();
         let mut p = Value::Array(params).to_string();
         truncate(&mut p, 300);
         Reply { log: format!("{key} [{source}] params={p}"), body }
@@ -203,12 +209,12 @@ impl Api {
                 // Wire order (the wrapper's object[], not its signature): intensifyCardObjectID,
                 // materialCardObjectID[] (as a JSON string), probabilityRate, priceRate.
                 let mut st = self.state.lock().ok()?;
-                self.prog.intensify(&mut st, arg(0), &ids(1), argf(2), argf(3))?
+                self.prog.intensify(&mut st, arg(0), &ids(1), argf(2), argf(3)).unwrap_or_else(refused)
             }
             "CardInventory.upgrade" => {
                 // Wire order: requestCardObjectID, targetCardObjectID, priceRate.
                 let mut st = self.state.lock().ok()?;
-                self.prog.grade_up(&mut st, arg(0), arg(1), argf(2)).ok()?
+                self.prog.grade_up(&mut st, arg(0), arg(1), argf(2)).unwrap_or_else(refused)
             }
             "CardInventory.sell" => {
                 let mut st = self.state.lock().ok()?;
@@ -456,6 +462,13 @@ fn truncate(s: &mut String, max: usize) {
         s.truncate(cut);
         s.push('…');
     }
+}
+
+/// Marks a handler's result as refused with a ResponseCode (negative), turned into the reply's code by `handle`.
+const REFUSED: &str = "__refused";
+
+fn refused(code: i64) -> Value {
+    json!({ REFUSED: code })
 }
 
 fn error_reply(msg: String) -> Reply {
