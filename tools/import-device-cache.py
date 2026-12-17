@@ -24,7 +24,7 @@ The game stores downloads under obfuscated names, so the URL of each cached file
   6. title backgrounds: "titleBackgrounds" (cache path with {0}) -> the manifest's
      TitleBackgroundUrl for 0 .. TitleBackgroundCount - 1
 File names may carry an extra extension added when copying the cache off the phone
-(1001.a.bytes.ogg for 1001.a.bytes); both forms are accepted.
+(1001.a.bytes.ogg for 1001.a.bytes), and folder names a label ("asodhsg (image)"); both forms are accepted.
 
 Report: what was placed by which source, cache files that couldn't be placed (by folder),
 and URLs the tables refer to that the mirror still lacks (by table and field). The full lists go
@@ -60,21 +60,26 @@ def strip_copy_ext(name):
     return re.sub(r"(\.bytes)\.[A-Za-z0-9]+$", r"\1", name)
 
 
-def find_tree():
+def plain(part):
+    """Folder name without a label added when copying the cache ("asodhsg (image)" -> "asodhsg")."""
+    return re.sub(r" \([^)]*\)$", "", part)
+
+
+def find_data():
     for p in sorted(CACHE.rglob("a.json")):
-        if p.parent.name == CFG["dataFolder"]:
-            return p.parent.parent
+        if plain(p.parent.name) == CFG["dataFolder"]:
+            return p.parent
     sys.exit(f"no {CFG['dataFolder']}/a.json under {CACHE}")
 
 
-TREE = find_tree()
-DATA = TREE / CFG["dataFolder"]
+DATA = find_data()
+TREE = DATA.parent
 
 files = {}  # cache path (relative to TREE, copy extension removed) -> real file
 for p in TREE.rglob("*"):
     if not p.is_file() or p.name.endswith(".ver") or any(s.startswith(".") for s in p.relative_to(TREE).parts):
         continue
-    rel = p.relative_to(TREE)
+    rel = Path(*map(plain, p.relative_to(TREE).parts))
     files[str(rel.parent / strip_copy_ext(rel.name))] = p
 
 

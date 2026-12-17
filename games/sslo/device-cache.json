@@ -79,7 +79,8 @@
     "ThemeTypeData": "ttd.bin",
     "URLs": "url.bin",
     "WordFilterData": "wfd.bin",
-    "WorldRecordData": "wrc.bin"
+    "WorldRecordData": "wrc.bin",
+    "DalcomStageRewardData": "slr.bin"
   },
   "byCode": [
     {
