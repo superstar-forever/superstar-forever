@@ -90,14 +90,36 @@ duplicates = {}  # cache path -> cache path with the same content placed at the 
 
 
 def same(a: Path, b: Path):
-    return a.samefile(b) or a.stat().st_size == b.stat().st_size and a.read_bytes() == b.read_bytes()
+    """Same content; a mirror file also matches the reversed cache file it was fixed from (reversed_png)."""
+    if a.samefile(b):
+        return True
+    if a.stat().st_size != b.stat().st_size:
+        return False
+    x, y = a.read_bytes(), b.read_bytes()
+    return x == y or x == y[::-1]
+
+
+PNG = b"\x89PNG\r\n\x1a\n"
+
+
+def reversed_png(src: Path):
+    """Older game versions cached paid live theme images byte-reversed (SSOMG's and SSFNC's caches: every live
+    theme card image). The CDN served plain PNGs, so they are written back the right way round."""
+    if src.stat().st_size < 8:
+        return False
+    with open(src, "rb") as f:
+        f.seek(-8, os.SEEK_END)
+        return f.read(8)[::-1] == PNG
 
 
 def link(src: Path, dst: Path):
     if DRY:
         return
     dst.parent.mkdir(parents=True, exist_ok=True)
-    if COPY:
+    if reversed_png(src):
+        stats["reversed PNGs written the right way round"] += 1
+        dst.write_bytes(src.read_bytes()[::-1])
+    elif COPY:
         shutil.copy2(src, dst)
     else:
         try:
