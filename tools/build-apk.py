@@ -20,6 +20,8 @@ Changes made:
   base.apk    the file holding the manifest URL (game.json "manifestHeadFile": a KeyVault asset in
               SSOMG, global-metadata.dat in SSGF): every copy of the URL prefix ("manifestHead")
               -> --server (same length, so the file keeps its layout)
+              bundled CSV tables (e.g. the loading screen's group logos): CDN URLs whose file is in the
+              mirror -> the server's /cdn/<host>/ (bundled_csv_urls)
               AndroidManifest.xml: prompt/ad permissions renamed (DISABLED_PERMISSIONS);
               minSdkVersion raised to 21 (MIN_SDK) where lower, so bundletool doesn't add a
               standalone APK for pre-Lollipop phones (SSW: 19, a 2.3 GB extra copy of everything)
@@ -229,6 +231,32 @@ def asset_patches(base_apk: Path) -> dict:
     return {name: bytes(data) for name, data in files.items()}
 
 
+def bundled_csv_urls(base_apk: Path, server: str) -> dict:
+    """CSV tables bundled in base.apk (e.g. assets/ss/image/emblem/loading.csv, the loading screen's emblems) hold
+    CDN URLs the server never sees. URLs whose file is in the game's mirror point to the server's /cdn/<host>/
+    instead, like the URLs the server rewrites in the tables; others stay. A loading screen whose images are on a
+    dead CDN fails to load the game."""
+    import re
+    from urllib.parse import urlsplit
+
+    def local(m):
+        url = m.group(0).decode()
+        u = urlsplit(url)
+        path = GAME.mirror / u.netloc / re.sub("/+", "/", u.path).lstrip("/")
+        return f"{server}/cdn/{u.netloc}{u.path}{'?' + u.query if u.query else ''}".encode() if path.is_file() else m.group(0)
+
+    files = {}
+    with zipfile.ZipFile(base_apk) as z:
+        for name in z.namelist():
+            if name.startswith("assets/") and name.endswith(".csv"):
+                original = z.read(name)
+                data = re.sub(rb"https?://[A-Za-z0-9.-]+/[^\s,\"]+", local, original)
+                if data != original:
+                    files[name] = data
+                    print(f"{name}: CDN URLs -> {server}/cdn/")
+    return files
+
+
 def repack(src: Path, dst: Path, replace: dict, add: dict = None):
     """Copy a zip entry by entry (same compression), replacing some files, adding new ones
     (stored uncompressed, as native libs must be) and dropping the old signature."""
@@ -348,6 +376,7 @@ def main():
         base_replace[patched[0][0]] = patched[0][1]
         print(f"{patched[0][0]}: UnityPlayer.addPhoneCallListener -> return-void")
     base_replace.update(asset_patches(UNPACKED / "base.apk"))
+    base_replace.update(bundled_csv_urls(UNPACKED / "base.apk", args.server))
     repack(UNPACKED / "base.apk", OUT / "base.unsigned.apk", base_replace)
     align_and_sign(OUT / "base.unsigned.apk", OUT / "base.apk")
 

@@ -60,7 +60,7 @@ replace it with `ssgf` for SUPERSTAR GFRIEND, `sslo` for SUPERSTAR LOONA or `ssw
    tools/unpack.sh ssomg "original/SUPERSTAR OH MY GIRL 3.22.4.xapk"
    ```
 2. Put the game data into `cdn-mirror/<game>/`
-   (SSOMG: about 1.9 GB, 12,866 files; SSGF: about 0.7 GB, 5,340 files; SSW: about 2.1 GB, 16,076 files).
+   (SSOMG: about 1.9 GB, 12,915 files; SSGF: about 0.7 GB, 5,353 files; SSW: about 2.1 GB, 16,076 files).
    The download list leaves out what only removed shop pages and hidden menus (events, missions, passes) use.
    A copied mirror goes into the repository root as `cdn-mirror/<game>/` (e.g. `cdn-mirror/ssw/`), with one
    folder per host and the original path below it
