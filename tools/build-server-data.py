@@ -197,6 +197,31 @@ def apply_table_overrides(asset_context):
     vfile.write_text(json.dumps(versions, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def add_table_hosts():
+    """Every host the master data tables link to gets a folder in cdn/ (with a marker file, so it also exists in the
+    .apks' data zip). The server only rewrites URLs on hosts it has a folder for, so a file on a host the mirror has
+    nothing from went straight to the original host, dead or not; now the server answers it, with its placeholder if
+    it lacks the file. Web links (store pages, social media) are left alone."""
+    import re
+    from urllib.parse import urlsplit
+
+    hosts = set()
+    for f in (game.work / "extracted" / "masterdata").glob("*.json"):
+        # Only links to files (images, sounds, videos, data), not web pages such as store or social links.
+        text = f.read_text(encoding="utf-8")
+        for url in re.findall(r'https?://[A-Za-z0-9.-]+/[^\s"?]+\.(?:png|jpe?g|gif|webp|ogg|mp3|wav|mp4|webm|json|csv|bin|bytes)\b', text):
+            hosts.add(urlsplit(url).netloc)
+    added = []
+    for host in sorted(hosts):
+        d = OUT / "cdn" / host
+        if not d.is_dir():
+            d.mkdir(parents=True)
+            (d / ".host").write_bytes(b"")
+            added.append(host)
+    if added:
+        print(f"cdn/: {len(added)} hosts without files, rewritten to the server too: {', '.join(added)}")
+
+
 def add_empty_tables(asset_context):
     """Tables in the asset context whose file is gone (e.g. LOONA's AssetPackData on the dead CDN) are served
     as an encrypted empty list. A game that downloads such a table would otherwise get the server's 404 page
@@ -236,6 +261,7 @@ def main():
     a = json.load(open(ASSET_CONTEXT, encoding="utf-8-sig"))
     apply_table_overrides(a)
     add_empty_tables(a)
+    add_table_hosts()
     json.dump(a, open(OUT / "asset-context.json", "w"), indent=1)
     manifest = json.load(open(game.file("manifest.json")))
     manifest.pop("_comment", None)
