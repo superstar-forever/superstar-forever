@@ -38,7 +38,7 @@ and those of SSOMG, SSGF and SSW in December 2026.
 Instead, you need to have downloaded the game data earlier, or get a copy from somewhere else:
 - SSOMG, SSGF, SSW: a complete `cdn-mirror/<game>/` from an earlier download (see step 2).
 - LOONA: a copy of the game's download cache from a phone that had downloaded everything
-  (`Android/data/com.dalcomsoft.sslo/files/`). Its tables are still online.
+  (`Android/data/com.dalcomsoft.sslo/files/`). The cache holds the tables too.
 
 Requirements:
 - Linux, [uv](https://docs.astral.sh/uv/) (Python 3.11+; `uv sync` installs `pycryptodome`, `UnityPy` and `Pillow`), `aria2c`, Java
@@ -73,10 +73,11 @@ replace it with `ssgf` for SUPERSTAR GFRIEND, `sslo` for SUPERSTAR LOONA or `ssw
    ```bash
    aria2c -i games/ssomg/cdn-files.aria2 -c -j 8 --auto-file-renaming=false
    ```
-   For LOONA, download the tables (still online) and rebuild the rest of `cdn-mirror/sslo/` from the
-   device cache (about 0.7 GB; the tool reports what it couldn't place):
+   For LOONA, rebuild `cdn-mirror/sslo/` from the device cache, tables included (about 0.7 GB).
+   The tool reports what it couldn't place.
+   The few tables the cache lacks (arena, Dalcom Stage, membership) belong to features the offline game doesn't use,
+   so they're served as empty tables:
    ```bash
-   aria2c -i games/sslo/s3-tables.aria2 -c -j 8 --auto-file-renaming=false
    uv run tools/import-device-cache.py --game sslo path/to/files
    ```
 3. Build the server data, the server for Android, the patched game and the `.apks`:

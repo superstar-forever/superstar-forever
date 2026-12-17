@@ -1,5 +1,6 @@
-# All of LOONA's master data tables, still on S3 (the CDN is gone). Download them into cdn-mirror/sslo/
-# from the project root BEFORE tools/import-device-cache.py (the importer keeps files already in the mirror):
+# All of LOONA's master data tables on S3, offline since December 2026.
+# The device cache has them too, so this list is only kept in case they come back.
+# Download into cdn-mirror/sslo/ before running tools/import-device-cache.py:
 #   aria2c -i games/sslo/s3-tables.aria2 -c -j 8 --auto-file-renaming=false
 https://s3-ap-northeast-2.amazonaws.com/superstar-loona/version/real/asset//4d4b594f6c6e9742d0875d24f9be3070.json.gz
   dir=cdn-mirror/sslo/s3-ap-northeast-2.amazonaws.com/superstar-loona/version/real/asset
