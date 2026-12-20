@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the lobby news banner: the game's title logo with "Offline Edition" below.
+"""Draw the lobby news banner: the game's title logo as "SUPER STAR Forever" + the group's name, and a link line.
 
 Usage: tools/news_banner.py --game <id> [OUT.png]   (preview; the default is work/<game>/news-banner.png)
 
@@ -7,11 +7,13 @@ tools/build-server-data.py calls draw() and puts the result at
 server-data/cdn/offline.local/news/offline-edition.png, the image of the Promotion.getNewsData entry in
 games/<game>/api-overrides.json. The logo is the title screen's, two textures in the game's Unity
 data ("SUPER STAR" and the group's name), read with UnityPy from work/<game>/unpacked/, so the
-picture isn't in git. The text is set in Montserrat (tools/fonts/, SIL Open Font License),
+picture isn't in git. "Forever" follows "SUPER STAR" at the height of its letters; below the group's name,
+"Project page ›" with the repository's address next to it, smaller and dimmer (the banner opens it,
+games/<game>/api-overrides.json). The text is set in Montserrat (tools/fonts/, SIL Open Font License),
 close to the group-name lettering. game.json "newsBannerColors": the background gradient.
 
-The lobby slot is about 2.7:1 and stretches the image to fill it; its page dot sits at the bottom
-center; the left-aligned logo block keeps clear of it.
+The lobby slot is about 2.7:1 and stretches the image to fill it; its page dots sit at the bottom
+center, just below the link line.
 """
 
 import random, sys
@@ -24,7 +26,9 @@ from game import ROOT
 
 W, H = 680, 250
 LOGO_PARTS = ("title_logo_left", "title_logo_right")  # stacked like on the title screen
-TEXT = "Offline Edition"
+FOREVER = "Forever"
+LINK_TEXT = "Project page ›"
+LINK_URL = "github.com/superstar-forever"
 FONT = ROOT / "tools/fonts/Montserrat.ttf"
 
 
@@ -78,36 +82,75 @@ def with_shadow(img: Image.Image, layer: Image.Image) -> Image.Image:
     return Image.alpha_composite(Image.alpha_composite(img, moved), layer)
 
 
+def font(size, weight):
+    f = ImageFont.truetype(str(FONT), size)
+    f.set_variation_by_axes([weight])
+    return f
+
+
+def letters_box(img: Image.Image):
+    """Right edge of the lettering in the SUPER STAR texture and the rows of its last letters ("STAR").
+    Letter columns have enough opaque pixels; from the last one, the letter's thin end runs on to the first
+    empty column, so a decoration line after a gap (SSGF's) isn't part of it."""
+    px = img.getchannel("A").load()
+    w, h = img.size
+    cols = [x for x in range(w) if sum(1 for y in range(h) if px[x, y] > 128) >= h * 0.25]
+    right = cols[-1]
+    while right + 1 < w and any(px[right + 1, y] > 0 for y in range(h)):
+        right += 1
+    star = range(max(0, right - (right - cols[0]) // 3), right + 1)
+    rows = [y for y in range(h) if any(px[x, y] > 128 for x in star)]
+    return right + 1, rows[0], rows[-1]
+
+
 def draw(game, out: Path):
     left, right = logo_parts(game)
+    left = left.crop((0, 0, letters_box(left)[0], left.height))
     colors = [tuple(int(c[i : i + 2], 16) for i in (0, 2, 4)) for c in game.cfg["newsBannerColors"]]
     img = background(*colors)
 
-    # Logo block: both parts at one scale, stacked and left-aligned, filling the banner's height
-    # (minus a margin for the slot's frame). The page dot at the bottom center stays clear, since
-    # the short "Offline Edition" line ends left of it.
+    # Logo block: both parts at one scale, stacked and left-aligned, filling the banner's height (minus a margin
+    # for the slot's frame), and narrower if "SUPER STAR Forever" wouldn't fit the width.
     margin = round(H * 0.09)
-    gap_r, text_r = 0.18, 0.42  # gaps and text size, relative to the height of the group name
+    gap_r, text_r = 0.18, 0.36  # gaps and link size, relative to the height of the group name
+    weight = 800
     unit_h = left.height + right.height * (1 + 3 * gap_r) + right.height * text_r * 0.75
-    scale = min((H - 2 * margin) / unit_h, (W - 2 * margin) / max(left.width, right.width))
-    left = left.resize((round(left.width * scale), round(left.height * scale)), Image.LANCZOS)
-    right = right.resize((round(right.width * scale), round(right.height * scale)), Image.LANCZOS)
+    scale = min((H - 2 * margin) / unit_h, (W - 2 * margin) / right.width)
+    l0, r0 = left, right
+    while True:
+        left = l0.resize((round(l0.width * scale), round(l0.height * scale)), Image.LANCZOS)
+        right = r0.resize((round(r0.width * scale), round(r0.height * scale)), Image.LANCZOS)
+        _, top, bottom = letters_box(left)
+        size = 10  # "Forever"'s capital height = the height of the STAR letters
+        while (b := font(size, weight).getbbox("F"))[3] - b[1] < bottom - top + 1:
+            size += 1
+        if left.width + round(left.height * 0.3) + font(size, weight).getlength(FOREVER) <= W - 2 * margin:
+            break
+        scale *= 0.97
     gap = round(right.height * gap_r)
+    forever = font(size, weight)
 
-    font = ImageFont.truetype(str(FONT), round(right.height * text_r))
-    font.set_variation_by_axes([700])  # bold, like the group-name lettering
-    box = font.getbbox(TEXT)
-    text_h = box[3] - box[1]
-
-    block_h = left.height + gap + right.height + gap * 2 + text_h
-    x0 = margin
-    y0 = (H - block_h) // 2
+    link = font(round(right.height * text_r), 700)
+    url = font(round(right.height * text_r * 0.62), 600)
+    box = link.getbbox(LINK_TEXT)
+    # The link line keeps clear of the slot's page dots (bottom center, about 0.93 of the height): a smaller gap
+    # above it, and the block a little above the middle.
+    link_gap = round(gap * 1.4)
+    block_h = left.height + gap + right.height + link_gap + box[3] - box[1]
+    x0, y0 = margin, max(round(margin * 0.75), (H - block_h) // 2 - round(H * 0.025))
 
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
     layer.alpha_composite(left, (x0, y0))
+    d.text((x0 + left.width + round(left.height * 0.3), y0 + top - forever.getbbox("F")[1]), FOREVER, font=forever,
+           fill=(255, 255, 255, 255))  # its capitals' top level with the STAR letters'
     layer.alpha_composite(right, (x0, y0 + left.height + gap))
-    ty = y0 + left.height + gap + right.height + gap * 2 - box[1]
-    ImageDraw.Draw(layer).text((x0 + round(scale * 4), ty), TEXT, font=font, fill=(255, 255, 255, 255))
+    tx, ty = x0 + round(scale * 4), y0 + left.height + gap + right.height + link_gap - box[1]
+    d.text((tx, ty), LINK_TEXT, font=link, fill=(255, 255, 255, 255))
+    arrow = link.getbbox("›")
+    ub = url.getbbox(LINK_URL)  # the address, centered vertically on the arrow
+    d.text((tx + link.getlength(LINK_TEXT) + round(link.size * 0.45), ty + (arrow[1] + arrow[3] - ub[1] - ub[3]) / 2),
+           LINK_URL, font=url, fill=(255, 255, 255, 190))
 
     img = with_shadow(img, layer)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -136,11 +179,6 @@ def draw_backup(game, out: Path):
     )
     tray_y, tray_w = cy + round(r * 0.42), round(r * 0.55)
     d.line([(cx - tray_w, tray_y), (cx + tray_w, tray_y)], fill=white, width=8)
-
-    def font(size, weight):
-        f = ImageFont.truetype(str(FONT), size)
-        f.set_variation_by_axes([weight])
-        return f
 
     title, sub = font(52, 800), font(25, 600)
     x = cx + r + round(H * 0.12)
