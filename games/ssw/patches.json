@@ -471,6 +471,15 @@
       "asm": "mov w21, #1 (was: ldrb w21, [x8, #37])"
     },
     {
+      "name": "save-versionless-downloads",
+      "description": "WWWFile.Location.CreateAuto(DownloadPath) passes noSave = (path._version == null) to Location.CreateNet; the version is the URL's query (AssetPathControl.ToPath -> UriQuery.ExtractQueryText, null without '?'). WWWFile.<OnLoad>d__61.MoveNext then skips the whole save path (reversing type-3 files, WWWFile.WriteBytes with IsAutoCreateDirectory), so a URL without '?v=' was downloaded but never written: LiveThemeAssist.ConvertVideoFile's File.ReadAllBytes({code}.v.bytes) threw DirectoryNotFound/FileNotFound (soidhskd/uhvyxz/ only gets created by that save) and LiveThemeControl.GetNeedResourceList asked for every video again. Always save; with a null version WWWFile.FileExists/DownloadPathExists only checks the file, and UpdateVersionInfo ignores an empty version. Needed by the LiveThemeGifData URLs without '?v=' in table-overrides.json; build-server-data.py gives our own banner URLs a content hash so they don't stay cached.",
+      "va": "0x204D47C",
+      "file_offset": "0x204D47C",
+      "original": "e1179f1a",
+      "patched": "e1031f2a",
+      "asm": "mov w1, wzr (was: cset w1, eq; noSave = version == null)"
+    },
+    {
       "name": "no-in-app-purchase-init",
       "description": "StoreControl.InAppInitialize(timeout, callback) (login) calls its callback with READ_PRODUCT_INFOS_RESULT.Ok right away instead of initializing Google Play Billing and querying the products. Where Play answers SERVICE_UNAVAILABLE (seen with LOONA on a Pixel 5 with Android 14), the game retried forever and the login hung. There is nothing to buy offline.",
       "va": "0x1BB7558",

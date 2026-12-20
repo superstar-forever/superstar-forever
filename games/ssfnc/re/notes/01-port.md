@@ -87,6 +87,7 @@ patch is the same idea. Like in SSLO, file offset = VA. Differences:
   - `table-overrides.json` drops the `?v=` from LiveThemeGifData's video URLs: with a version, Watch Mode only
     counts a video as downloaded once `url_version.bin` has it, which the game saves only when it's backgrounded
     or quit, so it asked to download again after every restart.
+  - `save-versionless-downloads`: without that version the game didn't save the downloaded videos, see SSW.
 
 ## Known quirks
 

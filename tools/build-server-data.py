@@ -22,6 +22,7 @@ Needs: games/<game>/re/api/catalog.json and models.json (tools/api-catalog.py, t
 the game's asset context (game.json "assetContext"), cdn-mirror/<game>/ and work/<game>/unpacked/.
 """
 
+import hashlib
 import json, os, re, shutil, sys
 from urllib.parse import urlsplit
 from pathlib import Path
@@ -282,6 +283,16 @@ def main():
     (OUT / "game.key").write_bytes(game_key())  # from your copy of the game, see tools/gamekey.py
 
     defaults = build_defaults()
+    # The banners' image URLs get a content hash as ?v=: the client caches a URL without a query for good
+    # where downloads are always saved (patch save-versionless-downloads), so a redrawn banner needs a new URL.
+    news = defaults.get("Promotion.getNewsData")
+    if isinstance(news, list):
+        for item in news:
+            img = item.get("image") if isinstance(item, dict) else None
+            if isinstance(img, str) and img.startswith("http://offline.local/") and "?" not in img:
+                f = OUT / "cdn" / img[len("http://"):]
+                if f.is_file():
+                    item["image"] = img + "?v=" + hashlib.sha1(f.read_bytes()).hexdigest()[:8]
     json.dump(defaults, open(OUT / "api-defaults.json", "w"), indent=1, ensure_ascii=False)
     print(f"api-defaults.json: {len(defaults)} calls")
 

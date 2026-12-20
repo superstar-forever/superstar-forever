@@ -69,6 +69,10 @@ All 53 patches are LOONA's, at SSW's addresses (`hide-left-menu` and its arrow d
 - `table-overrides.json` drops the `?v=` from LiveThemeGifData's video URLs: with a version, Watch Mode only
   counts a video as downloaded once `url_version.bin` has it, which the game saves only when it's backgrounded
   or quit, so it asked to download again after every restart.
+- `save-versionless-downloads`: without a version, the game downloads a file but doesn't save it (noSave in
+  `WWWFile.Location.CreateAuto`), so on a fresh install the videos never reached storage and Watch Mode failed
+  (`soidhskd/uhvyxz/` missing) and downloaded everything again on each tap. The patch always saves.
+  `build-server-data.py` gives our banner URLs a content hash as `?v=`, so a redrawn banner isn't kept cached.
 
 ## Emulator: table loading fails, phones are fine
 
