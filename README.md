@@ -9,6 +9,7 @@ Supported so far:
 | SUPERSTAR GFRIEND | `ssgf` | 2.12.4 | `com.dalcomsoft.ssg` | 116 |
 | SUPERSTAR LOONA | `sslo` | 3.12.4 | `com.dalcomsoft.sslo` | 91 |
 | SUPERSTAR WOOLLIM | `ssw` | 3.12.2 | `com.dalcomsoft.ssw` | 290 |
+| SUPERSTAR FNC | `ssfnc` | 3.11.2 | `com.dalcomsoft.ssf` | 262 |
 
 This means all songs with an offline progression system, no in-app purchases, no ads,
 and all cosmetics unlocked right from the start.
@@ -33,12 +34,12 @@ The games themselves and any assets aren't included and need to be provided by t
 ## Build it yourself
 
 You need the original game (the version in the table above) and the game asset files from its former CDN.
-All four CDNs are offline now: LOONA's CDN shut down before this project started,
-and those of SSOMG, SSGF and SSW in December 2026.
+All five CDNs are offline now: LOONA's CDN shut down before this project started,
+and those of SSOMG, SSGF and SSW in December 2026 (SSFNC's was gone by then too).
 Instead, you need to have downloaded the game data earlier, or get a copy from somewhere else:
 - SSOMG, SSGF, SSW: a complete `cdn-mirror/<game>/` from an earlier download (see step 2).
-- LOONA: a copy of the game's download cache from a phone that had downloaded everything
-  (`Android/data/com.dalcomsoft.sslo/files/`). The cache holds the tables too.
+- LOONA, SSFNC: a copy of the game's download cache from a phone that had downloaded everything
+  (`Android/data/<package>/files/`, e.g. `com.dalcomsoft.sslo`). The cache holds the tables too.
 
 Requirements:
 - Linux, [uv](https://docs.astral.sh/uv/) (Python 3.11+; `uv sync` installs `pycryptodome`, `UnityPy` and `Pillow`), `aria2c`, Java
@@ -48,7 +49,8 @@ Requirements:
   or set `BUNDLETOOL=/path/to/bundletool-all.jar`
 
 Steps, from the repository root. Every tool takes the game's id; the examples use `ssomg`,
-replace it with `ssgf` for SUPERSTAR GFRIEND, `sslo` for SUPERSTAR LOONA or `ssw` for SUPERSTAR WOOLLIM.
+replace it with `ssgf` for SUPERSTAR GFRIEND, `sslo` for SUPERSTAR LOONA, `ssw` for SUPERSTAR WOOLLIM
+or `ssfnc` for SUPERSTAR FNC.
 
 0. Install the Python packages into `.venv/` (once):
    ```bash
@@ -73,7 +75,8 @@ replace it with `ssgf` for SUPERSTAR GFRIEND, `sslo` for SUPERSTAR LOONA or `ssw
    ```bash
    aria2c -i games/ssomg/cdn-files.aria2 -c -j 8 --auto-file-renaming=false
    ```
-   For LOONA, rebuild `cdn-mirror/sslo/` from the device cache, tables included (about 0.7 GB).
+   For LOONA and SSFNC, rebuild `cdn-mirror/<game>/` from the device cache, tables included
+   (LOONA: about 0.7 GB; SSFNC: about 1.6 GB).
    The tool reports what it couldn't place.
    The few tables the cache lacks (arena, Dalcom Stage, membership) belong to features the offline game doesn't use,
    so they're served as empty tables:
@@ -136,7 +139,7 @@ tools/literals.py --game ssomg 0x1EB2408 0x1EB26A0   # same, with string literal
 tools/apply-patches.py --game ssomg                  # games/ssomg/patches.json -> build/ssomg/libil2cpp.so
 tools/decrypt-masterdata.py --game ssomg             # tables -> work/ssomg/extracted/masterdata/<Table>.json
 tools/make-aria2.py --game ssomg                     # maintainer: rewrite games/ssomg/cdn-files.aria2
-tools/import-device-cache.py --game sslo DIR          # CDN gone: rebuild cdn-mirror/sslo/ from the game's on-device cache
+tools/import-device-cache.py --game sslo DIR         # CDN gone (LOONA, SSFNC): rebuild cdn-mirror/<game>/ from the game's on-device cache
 tools/api-catalog.py --game ssomg [--rescan]         # all API calls -> games/ssomg/re/api/catalog.{md,json}
 tools/models.py --game ssomg                         # API model classes, enums, JSON names -> games/ssomg/re/api/
 tools/build-server-data.py --game ssomg              # assemble work/ssomg/server-data/ for the server
@@ -154,7 +157,7 @@ The reverse-engineering tools also need `il2cppdumper` and `aarch64-linux-gnu-ob
 
 ## Status
 
-All four games run fully offline from one `.apks` (game, server and data): auto-login, tutorial, lobby,
+All five games run fully offline from one `.apks` (game, server and data): auto-login, tutorial, lobby,
 all songs and scores, card progression with packs, and a shop reduced to card packs and the RP exchange.
 A news banner in the lobby opens a page in the phone's browser to back up the save as a file or restore it.
 Tested on a phone and an Android 17 emulator (SSW only on a phone: on the x86_64 emulator its table loading often fails,

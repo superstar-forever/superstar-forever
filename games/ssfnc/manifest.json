@@ -1,0 +1,18 @@
+{
+  "_comment": "Startup manifest template served by the local server (GET .../real/manifest/3.11.2.txt). The original on S3 was already gone, so this is SSLO's with SSFNC's values: the title backgrounds (6, v=22042001 from the cache's url_version.bin) under a made-up path on SSFNC's CDN host. Values the offline game doesn't use are empty.",
+  "ActiveVersion_Android": "3.11.2",
+  "ActiveVersion_IOS": "3.11.2",
+  "ServerUrl": "",
+  "TermsVersion": "3",
+  "DateOfBirth": "1",
+  "MusicRankServerUrl": "",
+  "Cryption": "0",
+  "OfferwallSuffix": "",
+  "MaintenanceUrl": "",
+  "ProbabilityUrl": "",
+  "TitleBackgroundUrl": "https://d3escxvrra58ue.cloudfront.net/resources/images/title_background/title_{0}.png?v=22042001",
+  "TitleBackgroundCount": "6",
+  "TitleBackgroundVideoUrl": "",
+  "DalcomAccountDev": "0",
+  "TesterIp": []
+}
