@@ -79,7 +79,9 @@ files = {}  # cache path (relative to TREE, copy extension removed) -> real file
 for p in TREE.rglob("*"):
     if not p.is_file() or p.name.endswith(".ver") or any(s.startswith(".") for s in p.relative_to(TREE).parts):
         continue
-    rel = Path(*map(plain, p.relative_to(TREE).parts))
+    # A copy may keep the raw cache files of a folder in a "reversed" subfolder (next to an "original" one with
+    # converted copies): those count as the folder's own files, "original" is ignored.
+    rel = Path(*(plain(x) for x in p.relative_to(TREE).parts if x != "reversed"))
     files[str(rel.parent / strip_copy_ext(rel.name))] = p
 
 
@@ -95,7 +97,7 @@ duplicates = {}  # cache path -> cache path with the same content placed at the 
 
 
 def same(a: Path, b: Path):
-    """Same content; a mirror file also matches the reversed cache file it was fixed from (reversed_png)."""
+    """Same content; a mirror file also matches the reversed cache file it was fixed from (is_stored_reversed)."""
     if a.samefile(b):
         return True
     if a.stat().st_size != b.stat().st_size:
@@ -107,22 +109,24 @@ def same(a: Path, b: Path):
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
-def reversed_png(src: Path):
-    """Older game versions cached paid live theme images byte-reversed (SSOMG's and SSFNC's caches: every live
-    theme card image). The CDN served plain PNGs, so they are written back the right way round."""
-    if src.stat().st_size < 8:
+def is_stored_reversed(src: Path):
+    """The game stores its live theme files byte-reversed (card images, watch-mode videos). The CDN served plain
+    files, so they are written back the right way round: a PNG whose signature is at the end, or an MP4 whose
+    "ftyp" box header is."""
+    if src.stat().st_size < 12:
         return False
     with open(src, "rb") as f:
-        f.seek(-8, os.SEEK_END)
-        return f.read(8)[::-1] == PNG
+        f.seek(-12, os.SEEK_END)
+        tail = f.read(12)[::-1]
+    return tail[:8] == PNG or tail[4:8] == b"ftyp"
 
 
 def link(src: Path, dst: Path):
     if DRY:
         return
     dst.parent.mkdir(parents=True, exist_ok=True)
-    if reversed_png(src):
-        stats["reversed PNGs written the right way round"] += 1
+    if is_stored_reversed(src):
+        stats["reversed files written the right way round"] += 1
         dst.write_bytes(src.read_bytes()[::-1])
     elif COPY:
         shutil.copy2(src, dst)
