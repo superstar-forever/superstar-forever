@@ -496,6 +496,33 @@
       "original": "e0040036",
       "patched": "1f2003d5",
       "asm": "nop"
+    },
+    {
+      "name": "skip-live-theme-download-confirm",
+      "description": "InstallLiveThemeAssist.OpenDownloadConfirmPopup(this, pathList) branches to OpenInstallLiveThemePopup(this, pathList), what its Download button (<>c__DisplayClass9_0.<OpenDownloadConfirmPopup>b__0, when the result's isOk is set) does: the live theme 'Watch Mode' resources (LiveThemeControl.GetNeedResourceList) download without the 'DOWNLOAD RESOURCE, estimated N MB' question. Covers both callers: InstallLiveThemeAssist.Start and the retry of OpenInstallFailedPopup (<>c__DisplayClass11_0.<OpenInstallFailedPopup>b__1). SSLO's live theme tables are empty so this path shouldn't run there; the patch is kept for parity and because the dead body hosts download-complete-auto-done-helper.",
+      "va": "0xF17FB0",
+      "file_offset": "0xF17FB0",
+      "original": "ff0301d1",
+      "patched": "a2000014",
+      "asm": "b 0XF18238 (InstallLiveThemeAssist.OpenInstallLiveThemePopup)"
+    },
+    {
+      "name": "download-complete-auto-done-helper",
+      "description": "Tail of GaugePopup.Complete, moved here by download-complete-auto-done (in the dead body of InstallLiveThemeAssist.OpenDownloadConfirmPopup, after the branch of skip-live-theme-download-confirm). Runs inside GaugePopup.Complete's frame (x19 = the popup, x20 = its paramBuffer, already null- and type-checked as GaugePopup.Params). Does the original set_BtnCancelVisible(false) / set_BtnOkVisible(true), then, if paramBuffer.backBtnIsOk (+0x5B) is set, tail-calls Popup.OnOk(this) instead of returning: result.isOk = true, Close(), which invokes the popup's ResultCallback exactly like pressing Done (or Back: Popup.OnBack calls OnOk when backBtnIsOk is set). backBtnIsOk is only set by the success branch of the Install*Assist download callbacks (<OpenInstall...Popup>b__3(progress, isDone: true, isFailed: false)), together with the 'Complete' title and '100 %' text; the failure branch (OpenInstallFailedPopup) leaves it false, so a gauge that hits 100 % on a failed download still waits as before.",
+      "va": "0xF17FB4",
+      "file_offset": "0xF17FB4",
+      "original": "f65701a9f44f02a9fd7b03a9fdc30091742301d088425539f30301aaf50300aa28040037600e01f000e843f902afec97400e01d000e842f9ffaeec97401101d0",
+      "patched": "e00313aae1031f2ae2031faa81c80894e00313aa21008052e2031faa61c70894886e4139e00313aae1031faafd7b41a9f44fc2a848000034b7cd0814c0035fd6",
+      "asm": "mov x0, x19; mov w1, wzr; mov x2, xzr; bl Popup.set_BtnCancelVisible (0X114A1C4); mov x0, x19; mov w1, #1; mov x2, xzr; bl Popup.set_BtnOkVisible (0X1149D54); ldrb w8, [x20, #0x5b] (paramBuffer.backBtnIsOk); mov x0, x19; mov x1, xzr; ldp x29, x30, [sp, #16]; ldp x20, x19, [sp], #32; cbz w8, ret; b Popup.OnOk (0X114B6C8); ret: ret"
+    },
+    {
+      "name": "download-complete-auto-done",
+      "description": "GaugePopup.Complete (called by GaugePopup.<OnProgress>d__10.MoveNext when the gauge reaches 100 %): branch to download-complete-auto-done-helper instead of only swapping the Cancel button for the Done button. After a successful download the 'Complete 100 %' popup now closes by itself as if Done was pressed: its result callback (<OpenInstall...Popup>b__4, isOk) runs LoadingIndicator.Active + Wait.Active -> b__5 -> LoadingIndicator.Complete + Complete(true), so the song starts / the live theme Watch Mode opens. Cancel during the download (result_cb with isOk false -> CancellableSignal.Cancel, Complete(false)) and the failure popup are unchanged. GaugePopup is only used by the Install*Assist download popups, so this applies to all of them in this game: ArtistPack, LiveTheme, Music, MusicContent, SpecialTypeCard, ZoomUpCard; their Done handlers are identical.",
+      "va": "0xD44D80",
+      "file_offset": "0xD44D80",
+      "original": "e00313aa",
+      "patched": "8d4c0714",
+      "asm": "b 0XF17FB4 (download-complete-auto-done-helper)"
     }
   ]
 }
