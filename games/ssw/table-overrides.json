@@ -112,5 +112,552 @@
         "integerValue": 100
       }
     }
+  ],
+  "LiveThemeGifData": [
+    {
+      "_why": "Watch mode (InstallLiveThemeAssist.Start via LiveThemeControl.GetNeedResourceList) asks to download a video unless WWWFile.DownloadPathExists passes, and with a version (the URL's '?v=') that needs an entry in url_version.bin, which the game only saves when it's backgrounded or quit; a missing entry fails the first check of every launch. So it asked again after each restart, although the videos were on disk. Without '?v=' only the file is checked. Our server serves by path, so the query isn't needed.",
+      "match": {
+        "code": 0
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/heart_200526/motion/SSW_liveTheme_leedaeyeol.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 1
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/heart_200526/motion/SSW_liveTheme_y.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 2
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/heart_200526/motion/SSW_liveTheme_leejangjun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 3
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/heart_200526/motion/SSW_liveTheme_tag.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 4
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/heart_200526/motion/SSW_liveTheme_baeseungmin.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 5
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/heart_200526/motion/SSW_liveTheme_bongjaehyun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 6
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/heart_200526/motion/SSW_liveTheme_kimjibeom.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 7
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/heart_200526/motion/SSW_liveTheme_kimdonghyun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 8
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/heart_200526/motion/SSW_liveTheme_hongjoochan.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 9
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/heart_200526/motion/SSW_liveTheme_choibomin.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 10
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/sporty_summer_200813/motion/SSW_liveTheme_babysoul.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 11
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/sporty_summer_200813/motion/SSW_liveTheme_yoojiae.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 12
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/sporty_summer_200813/motion/SSW_liveTheme_seojisoo.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 13
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/sporty_summer_200813/motion/SSW_liveTheme_leemijoo.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 14
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/sporty_summer_200813/motion/SSW_liveTheme_kei.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 15
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/sporty_summer_200813/motion/SSW_liveTheme_jin.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 16
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/sporty_summer_200813/motion/SSW_liveTheme_ryusujeong.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 17
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/sporty_summer_200813/motion/SSW_liveTheme_jeongyein.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 18
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/xmas/motion/SSW_liveTheme_cover_yeonhee.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 19
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/xmas/motion/SSW_liveTheme_cover_juri.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 20
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/xmas/motion/SSW_liveTheme_cover_suyun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 21
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/xmas/motion/SSW_liveTheme_cover_yunkyoung.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 22
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/xmas/motion/SSW_liveTheme_cover_sohee.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 23
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/xmas/motion/SSW_liveTheme_cover_dahyun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 24
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/office_mood_210114/motion/SSW_liveTheme_cover_babysoul.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 25
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/office_mood_210114/motion/SSW_liveTheme_cover_yoojiae.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 26
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/office_mood_210114/motion/SSW_liveTheme_cover_seojisoo.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 27
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/office_mood_210114/motion/SSW_liveTheme_cover_leemijoo.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 28
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/office_mood_210114/motion/SSW_liveTheme_cover_kei.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 29
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/office_mood_210114/motion/SSW_liveTheme_cover_jin.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 30
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/office_mood_210114/motion/SSW_liveTheme_cover_ryusujeong.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 31
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/lovelyz/office_mood_210114/motion/SSW_liveTheme_cover_jeongyein.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 32
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/boardingschool/daeyeol.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 33
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/boardingschool/y.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 34
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/boardingschool/jangjun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 35
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/boardingschool/tag.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 36
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/boardingschool/seungmin.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 37
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/boardingschool/jaehyun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 38
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/boardingschool/jibum.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 39
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/boardingschool/donghyun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 40
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/boardingschool/joochan.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 41
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/goldenchild/boardingschool/bomin.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 42
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/afterschool/motion/SSW_liveTheme_leehyeop.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 43
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/afterschool/motion/SSW_liveTheme_hwangyunseong.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 44
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/afterschool/motion/SSW_liveTheme_joochanguk.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 45
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/afterschool/motion/SSW_liveTheme_kimdongyun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 46
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/afterschool/motion/SSW_liveTheme_kimminseo.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 47
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/afterschool/motion/SSW_liveTheme_chajunho.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 48
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/afterschool/motion/SSW_liveTheme_alex.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 49
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/spring_blossoms/motion/SSW_liveTheme_yeonhee.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 50
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/spring_blossoms/motion/SSW_liveTheme_juri.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 51
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/spring_blossoms/motion/SSW_liveTheme_suyun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 52
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/spring_blossoms/motion/SSW_liveTheme_yunkyoung.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 53
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/spring_blossoms/motion/SSW_liveTheme_sohee.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 54
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/spring_blossoms/motion/SSW_liveTheme_dahyun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 55
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/one_summer_night/motion/SSW_liveTheme_yeonhee.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 56
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/one_summer_night/motion/SSW_liveTheme_juri.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 57
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/one_summer_night/motion/SSW_liveTheme_suyun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 58
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/one_summer_night/motion/SSW_liveTheme_yunkyoung.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 59
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/one_summer_night/motion/SSW_liveTheme_sohee.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 60
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/rocketpunch/one_summer_night/motion/SSW_liveTheme_dahyun.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 61
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/Vampire/motion/SSW_liveTheme_lee_hyeop2.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 62
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/Vampire/motion/SSW_liveTheme_hwang_yun_seong2.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 63
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/Vampire/motion/SSW_liveTheme_joo_chang_uk2.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 64
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/Vampire/motion/SSW_liveTheme_kim_dong_yun2.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 65
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/Vampire/motion/SSW_liveTheme_kim_min_seo2.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 66
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/Vampire/motion/SSW_liveTheme_cha_jun_ho2.mp4"
+      }
+    },
+    {
+      "match": {
+        "code": 67
+      },
+      "set": {
+        "liveThemeGif": "http://d1juqltevq6kb4.cloudfront.net/resources/images/livetheme/drippin/Vampire/motion/SSW_liveTheme_alex2.mp4"
+      }
+    }
   ]
 }

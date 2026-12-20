@@ -63,6 +63,12 @@ All 53 patches are LOONA's, at SSW's addresses (`hide-left-menu` and its arrow d
 - `no-tapjoy` branches past the Tapjoy part of `TrackingControl.Open` (`b 0x2170850` at 0x21707D4) instead of
   returning, so Firebase still initializes.
 - `hide-settings-dalcom-id` uses the shared hide-parent helper at 0x1E51260 (LOONA has a separate one).
+- `avpro-show-poster-frame` (next to `avpro-use-mediaplayer`): the live themes' Watch Mode opens its video paused
+  and only shows it on AVPro's FirstFrameReady. Android's MediaPlayer draws no frame while paused unless AVPro's
+  poster frame option is on, so the video stayed invisible; the patch turns that option on for every player.
+- `table-overrides.json` drops the `?v=` from LiveThemeGifData's video URLs: with a version, Watch Mode only
+  counts a video as downloaded once `url_version.bin` has it, which the game saves only when it's backgrounded
+  or quit, so it asked to download again after every restart.
 
 ## Emulator: table loading fails, phones are fine
 
