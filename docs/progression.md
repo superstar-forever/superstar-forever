@@ -194,6 +194,7 @@ of those kinds plus the store home (tab 0, whose banners were all real-money off
   download it can't confirm); `no-artist-pack-download-at-login` skips that.
 - Table versions go up whenever the overridden content changes (`games/<game>/table-versions.json`), so
   installed games download the changed tables again.
-- The lobby news banner shows our own banner (`Promotion.getNewsData`, drawn by `tools/news_banner.py`).
+- The lobby news banners are our own (`Promotion.getNewsData`, drawn by `tools/news_banner.py`): "Offline Edition"
+  opens the project's repository in the phone's browser, "Back up your save" the server's save page.
 
 Kept: card packs (2000/2001), RP exchange (3001), lobby wallpapers, artist packs.
