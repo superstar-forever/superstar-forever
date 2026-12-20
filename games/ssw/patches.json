@@ -532,6 +532,15 @@
       "original": "e00313aa",
       "patched": "861bff17",
       "asm": "b 0X1E4FFF0 (download-complete-auto-done-helper)"
+    },
+    {
+      "name": "title-skip-tutorial-question",
+      "description": "TitleScene.SetStateTutorial: instead of asking 'Would you like to play the tutorial?' when TutorialControl.InGameTutorialDone is false, do what its Skip button does (<SetStateTutorial>b__16_2(isOk: false)): TutorialControl.set_InGameTutorialDone(true) (PlayerPrefs INGAME_TUTORIAL_DONE = 1, local only, no server call), then the existing done-path tail call SetStateLoading(this). 'Start tutorial' (isOk: true, TutorialControl.PlayInGameTutorial) can't work offline: its song data points to the dead CDN. The network check before it is unchanged.",
+      "va": "0x1B79F50",
+      "file_offset": "0x1B79F50",
+      "original": "e0031faab9e51794a0040036",
+      "patched": "20008052e1031faacee51794",
+      "asm": "mov w0, #1; mov x1, xzr; bl TutorialControl.set_InGameTutorialDone (0x2173690)  (replaces mov x0, xzr; bl get_InGameTutorialDone; tbz w0, #0, <popup>; falls through to SetStateLoading)"
     }
   ]
 }
